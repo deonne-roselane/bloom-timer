@@ -8,7 +8,10 @@ const nextConfig = {
       },
       {
         source: '/peony-bloom.mov',
-        headers: [{ key: 'Content-Type', value: 'video/quicktime' }],
+        headers: [
+          { key: 'Content-Type', value: 'video/quicktime' },
+          { key: 'Accept-Ranges', value: 'bytes' },
+        ],
       },
     ];
   },

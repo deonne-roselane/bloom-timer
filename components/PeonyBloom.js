@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { PEONY_POSTER, peonyVideoSources } from '@/lib/peonyMedia';
 
 /**
- * WebM on desktop (incl. Mac Safari). MOV on iPhone/iPad. PNG if decode fails.
+ * Bloom video: HEVC+alpha .mov (Safari) + WebM VP9+alpha (Chrome/Firefox).
+ * PNG only when both sources fail to load.
  */
 export default function PeonyBloom({ displayRef, onReady, onLayout, onFallback }) {
   const videoRef = useRef(null);
@@ -31,10 +32,7 @@ export default function PeonyBloom({ displayRef, onReady, onLayout, onFallback }
   };
 
   useEffect(() => {
-    if (useFallback) {
-      attachDisplayRef(null);
-      return undefined;
-    }
+    if (useFallback) return undefined;
 
     const video = videoRef.current;
     if (!video) return undefined;
@@ -93,7 +91,7 @@ export default function PeonyBloom({ displayRef, onReady, onLayout, onFallback }
       onLoadedMetadata={() => onLayout?.()}
     >
       {peonyVideoSources().map((s) => (
-        <source key={s.src} src={s.src} type={s.type} />
+        <source key={`${s.src}-${s.type}`} src={s.src} type={s.type} />
       ))}
     </video>
   );
