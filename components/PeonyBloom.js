@@ -1,0 +1,100 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { PEONY_POSTER, peonyVideoSources } from '@/lib/peonyMedia';
+
+/**
+ * WebM on desktop (incl. Mac Safari). MOV on iPhone/iPad. PNG if decode fails.
+ */
+export default function PeonyBloom({ displayRef, onReady, onLayout, onFallback }) {
+  const videoRef = useRef(null);
+  const [useFallback, setUseFallback] = useState(false);
+  const failTimerRef = useRef(null);
+  const primedRef = useRef(false);
+
+  useEffect(() => {
+    onFallback?.(useFallback);
+  }, [useFallback, onFallback]);
+
+  const attachDisplayRef = (node) => {
+    if (displayRef) displayRef.current = node;
+  };
+
+  const markReady = () => {
+    onReady?.();
+    onLayout?.();
+  };
+
+  const failToImage = () => {
+    setUseFallback(true);
+    markReady();
+  };
+
+  useEffect(() => {
+    if (useFallback) {
+      attachDisplayRef(null);
+      return undefined;
+    }
+
+    const video = videoRef.current;
+    if (!video) return undefined;
+
+    primedRef.current = false;
+
+    const onError = () => failToImage();
+    const onPrimed = () => {
+      if (failTimerRef.current) clearTimeout(failTimerRef.current);
+      if (primedRef.current) return;
+      primedRef.current = true;
+      video.currentTime = 0.001;
+      markReady();
+    };
+
+    video.addEventListener('error', onError);
+    video.addEventListener('loadeddata', onPrimed, { once: true });
+
+    failTimerRef.current = setTimeout(() => {
+      if (!primedRef.current && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        failToImage();
+      }
+    }, 2800);
+
+    return () => {
+      if (failTimerRef.current) clearTimeout(failTimerRef.current);
+      video.removeEventListener('error', onError);
+      primedRef.current = false;
+    };
+  }, [useFallback]);
+
+  if (useFallback) {
+    return (
+      <img
+        ref={(node) => attachDisplayRef(node)}
+        className="peony-img peony-fallback"
+        src={PEONY_POSTER}
+        alt=""
+        decoding="async"
+        onLoad={() => markReady()}
+      />
+    );
+  }
+
+  return (
+    <video
+      ref={(node) => {
+        videoRef.current = node;
+        attachDisplayRef(node);
+      }}
+      className="peony-img"
+      muted
+      playsInline
+      preload="auto"
+      poster={PEONY_POSTER}
+      onLoadedMetadata={() => onLayout?.()}
+    >
+      {peonyVideoSources().map((s) => (
+        <source key={s.src} src={s.src} type={s.type} />
+      ))}
+    </video>
+  );
+}

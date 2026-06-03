@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bloom Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+
+  /* ─────────────────────────────────────────────────────────────────────
+     LIGHT MODE  (sky: dusty periwinkle blue from reference image)
+     ───────────────────────────────────────────────────────────────────── */
+  :root {
+    --bg:            #7AB8D4;
+    --bg-2:          #7BAABF;
+    --surface:       rgba(220, 238, 250, 0.48);
+    --surface-hover: rgba(220, 238, 250, 0.76);
+    --surface-open:  rgba(220, 238, 250, 0.93);
+    --surface-card:  #EDF4FA;
+    --fill:          rgba(22, 37, 53, .05);
+    --fill-hover:    rgba(22, 37, 53, .09);
+    --backdrop:      rgba(22, 37, 53, .38);
+
+    --ink:           #162535;
+    --ink-soft:      #2E4D66;
+    --ink-faint:     #4E7090;
+    --ink-inverse:   #EDF4FA;
+
+    --accent:        #D36761;   /* warm coral — will eventually match flower */
+    --accent-hover:  #BA5248;
+    --btn-on-accent: #FFFFFF;
+    --sage:          #667D69;
+
+    --border:        rgba(22, 37, 53, .10);
+    --border-dash:   rgba(22, 37, 53, .18);
+    --shadow:        rgba(22, 37, 53, .14);
+  }
+
+  /* ─────────────────────────────────────────────────────────────────────
+     DARK MODE  (sky: deep navy-teal from reference image)
+     ───────────────────────────────────────────────────────────────────── */
+  [data-theme="dark"] {
+    --bg:            #162535;
+    --bg-2:          #1E3040;
+    --surface:       rgba(22, 37, 53, 0.60);
+    --surface-hover: rgba(22, 37, 53, 0.82);
+    --surface-open:  rgba(22, 37, 53, 0.95);
+    --surface-card:  #1A2C3E;
+    --fill:          rgba(255, 255, 255, .05);
+    --fill-hover:    rgba(255, 255, 255, .09);
+    --backdrop:      rgba(0, 0, 0, .52);
+
+    --ink:           #E2EEF5;
+    --ink-soft:      #9ABCD4;
+    --ink-faint:     #5E8AA8;
+    --ink-inverse:   #162535;
+
+    --accent:        #DFA0A0;   /* soft blush — will match the peony flower */
+    --accent-hover:  #CB8888;
+    --btn-on-accent: #162535;
+    --sage:          #6AAE88;
+
+    --border:        rgba(255, 255, 255, .08);
+    --border-dash:   rgba(255, 255, 255, .13);
+    --shadow:        rgba(0, 0, 0, .28);
+  }
+
+  /* ── Base ──────────────────────────────────────────────────────────── */
+  * { box-sizing: border-box; }
+
+  html, html { overflow-x: auto; }
+  body {
+    margin: 0; padding: 0; height: 100%; min-width: 700px;
+    /* Light sky + soft peach-pink clouds in upper right (from reference) */
+    background:
+      radial-gradient(ellipse 46% 32% at 88% 12%, rgba(242,185,158,0.26) 0%, transparent 100%),
+      radial-gradient(ellipse 30% 20% at 76%  4%, rgba(255,210,186,0.18) 0%, transparent 100%),
+      radial-gradient(ellipse 22% 18% at 96% 28%, rgba(238,172,144,0.14) 0%, transparent 100%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow: hidden;
+    transition: background 0.5s ease, color 0.3s ease;
+  }
+
+  [data-theme="dark"] body {
+    /* Dark sky + deep blue-grey clouds (inspired by reference) */
+    background:
+      radial-gradient(ellipse 52% 36% at 62% 20%, rgba(32,56,78,0.52) 0%, transparent 100%),
+      radial-gradient(ellipse 38% 26% at 82% 34%, rgba(26,46,64,0.42) 0%, transparent 100%),
+      radial-gradient(ellipse 28% 22% at 42% 10%, rgba(28,50,70,0.32) 0%, transparent 100%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  }
+
+  button { font-family: inherit; cursor: pointer; }
+
+  .roughen  { filter: url(#rough);  }
+  .roughen-2{ filter: url(#rough2); }
+
+  /* ── Drawer ────────────────────────────────────────────────────────── */
+  #app-root {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    min-width: 700px;
+  }
+  .drawer {
+    position: absolute; top: 0; bottom: 0; left: 0;
+    width: 64px;
+    background: var(--surface);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    transition: width .35s cubic-bezier(.2,.7,.3,1), background .3s;
+    z-index: 20;
+    overflow: hidden;
+  }
+  .drawer.open { width: 320px; background: var(--surface-open); cursor: default; }
+  .drawer:not(.open) { cursor: pointer; }
+  .drawer:not(.open):hover {
+    background: var(--surface-hover);
+    border-right-color: color-mix(in srgb, var(--ink) 25%, transparent);
+  }
+  .drawer:not(.open):hover .drawer-slide-hint { color: var(--accent); transform: translate(2px,-50%); }
+  .drawer:not(.open):hover .drawer-slide-hint .slide-label { opacity: 1; }
+
+  .drawer-tab {
+    padding: 16px 16px 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-soft);
+  }
+  .drawer-tab .logo {
+    display: none;
+    font-family: 'Fraunces', serif;
+    font-size: 20px; font-weight: 500; letter-spacing: -.01em;
+    color: var(--ink); white-space: nowrap;
+  }
+  .drawer.open .drawer-tab {
+    justify-content: space-between;
+    padding: 12px 16px;
+  }
+  .drawer.open .drawer-tab .logo {
+    display: block;
+    animation: fade-in .25s ease forwards;
+  }
+
+  .drawer-handle {
+    width: 28px; height: 28px; border-radius: 8px;
+    border: none; background: transparent;
+    display: grid; place-items: center; color: var(--ink-soft);
+    transition: background .15s, color .15s;
+  }
+  .drawer-handle:hover { background: var(--fill-hover); color: var(--ink); }
+
+  .drawer-spacer { flex: 1; }
+  .drawer.open .drawer-spacer { display: none; }
+  .round-indicator {
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+    padding: 16px 0 16px;
+  }
+  .drawer.open .round-indicator { display: none; }
+
+  .today-mini {
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    padding: 8px 0 12px;
+  }
+  .drawer.open .today-mini { display: none; }
+  .today-mini-row { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tm-marker { display: block; }
+  .tm-marker.tm-focus  { width: 8px;  height: 8px;  border-radius: 50%; background: var(--accent); }
+  .tm-marker.tm-break  { width: 8px;  height: 4px;   border-radius: 4px; background: var(--sage); }
+  .tm-num {
+    font-family: 'Fraunces', serif;
+    font-size: 16px; font-weight: 500; color: var(--ink);
+    line-height: 1; font-feature-settings: "tnum";
+  }
+  .tm-unit { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--ink-soft); margin-left: 1px; vertical-align: baseline; }
+
+  /* drawer-slide-hint removed */
+
+  .drawer-section {
+    padding: 16px 16px;
+    opacity: 0; transition: opacity .25s;
+  }
+  .drawer.open .drawer-section { opacity: 1; transition-delay: .15s; }
+  .summary-section { padding-top: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .bouquet-section { padding-top: 16px; margin-top: auto; }
+  .drawer-section-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--ink-faint); margin-bottom: 12px;
+  }
+  .summary-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; }
+  .summary-stat .stat-num {
+    font-family: 'Fraunces', serif;
+    font-size: 28px; font-weight: 500; line-height: 1; color: var(--ink); letter-spacing: -.02em;
+  }
+  .summary-stat .stat-unit {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-soft); margin-left: 2px;
+  }
+  .summary-stat .stat-label {
+    font-family: 'Inter', sans-serif; font-size: 11px; color: var(--ink-soft); margin-top: 8px; line-height: 1.25;
+  }
+  .bouquet-jar {
+    position: relative; height: 120px;
+    display: flex; align-items: flex-end; justify-content: center;
+    margin-bottom: 12px;
+    transition: height .35s cubic-bezier(.2,.7,.3,1);
+  }
+  .bouquet-jar.has-flowers { height: 280px; }
+  .bouquet-flowers {
+    position: absolute; bottom: 50%; left: 0; right: 0; height: 50%;
+    display: flex; justify-content: center; align-items: flex-end;
+    pointer-events: none;
+  }
+  .bouquet-flower { width: 44px; height: 50px; margin: 0 -8px; }
+  .bouquet-empty {
+    position: absolute; inset: auto 0 50% 0;
+    display: grid; place-items: center;
+    font-family: 'Fraunces', serif; font-style: italic;
+    font-size: 13px; color: var(--ink-faint); padding-bottom: 8px;
+  }
+  .jar-svg { width: 78%; max-width: 200px; height: 50%; }
+  .bouquet-count {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--ink-soft); letter-spacing: .12em; text-transform: uppercase;
+    text-align: center; margin-bottom: 20px;
+  }
+  .drawer-actions { display: flex; flex-direction: column; gap: 8px; }
+  .bouquet-action-btn {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; padding: 12px 16px; border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: var(--ink); color: var(--ink-inverse);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    justify-content: center;
+    transition: transform .15s, opacity .15s;
+  }
+  .bouquet-action-btn:hover:not(:disabled) { transform: translateY(-1px); opacity: .88; }
+  .bouquet-action-btn:disabled { opacity: .28; cursor: not-allowed; }
+  .bouquet-action-btn.secondary {
+    background: transparent; color: var(--ink); border-color: var(--border);
+  }
+  .bouquet-action-btn.secondary:hover:not(:disabled) { background: var(--fill); border-color: var(--ink); }
+  .text-btn {
+    text-align: left; border: none; background: transparent;
+    padding: 8px 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ink-soft); border-radius: 6px;
+    transition: color .15s, background .15s, padding .15s;
+  }
+  .text-btn:hover { color: var(--ink); background: var(--fill); padding-left: 8px; }
+  .text-btn.danger:hover { color: var(--accent); }
+
+  /* ── Main stage ────────────────────────────────────────────────────── */
+  .stage {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 5vh; padding-bottom: 3vh;
+    transition: padding-left .35s cubic-bezier(.2,.7,.3,1);
+  }
+  /* kept for tablet/desktop — media queries override for mobile */
+  .timer-display {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(72px, 11vw, 156px);
+    line-height: 1;
+    color: var(--ink);
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    letter-spacing: 0;
+  }
+  .timer-display .digit {
+    display: inline-block;
+    width: 0.54em;
+    text-align: center;
+  }
+  .timer-display .digit-sep {
+    display: inline-block;
+    width: 0.18em;
+    text-align: center;
+    padding-bottom: 0.04em;
+  }
+  .session-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; letter-spacing: .32em; text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .session-label .indicator {
+    display: inline-block;
+    background: var(--accent);
+    width: 8px; height: 8px; border-radius: 50%;
+    animation: pulse-soft 2s ease-in-out infinite;
+    transition: width .25s, height .25s, border-radius .25s, background .25s;
+  }
+  .session-label.short .indicator { width: 8px; height: 4px; border-radius: 4px; background: var(--sage); }
+  .session-label.long  .indicator { width: 16px; height: 4px; border-radius: 4px; background: var(--sage); }
+  .session-label.break .indicator { background: var(--sage); }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: .55; transform: scale(.85); }
+  }
+  @keyframes btn-pulse {
+    0%   { box-shadow: 0 6px 22px var(--shadow), 0 0 0 0px rgba(211,103,97,0.5); }
+    50%  { box-shadow: 0 6px 22px var(--shadow), 0 0 0 16px rgba(211,103,97,0); }
+    100% { box-shadow: 0 6px 22px var(--shadow), 0 0 0 16px rgba(211,103,97,0); }
+  }
+  .pill-btn.primary.paused {
+    animation: btn-pulse 4s ease-out infinite;
+  }
+  .pill-btn.running {
+    background: var(--surface); color: var(--ink);
+    border-color: var(--ink);
+    box-shadow: none;
+    min-width: 168px; justify-content: center;
+  }
+  .session-label.paused .indicator { animation: none; opacity: .4; }
+
+  /* ── Flower stage ──────────────────────────────────────────────────── */
+  .flower-stage {
+    position: relative; margin-top: 4vh;
+    width: min(56vh, 520px); height: min(56vh, 520px);
+    min-width: 320px; min-height: 320px;
+    display: grid; place-items: center;
+  }
+  .flower-stage svg.flower { width: 100%; height: 100%; overflow: visible; }
+  /* ── Peony image ─────────────────────────────────────────────────── */
+  .flower-stage { overflow: visible; }
+  .peony-frame {
+    position: absolute;
+    transition: opacity 0.8s ease;
+  }
+  .peony-img {
+    position: absolute;
+    height: 100vh;
+    width: auto;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -47%);
+    pointer-events: none;
+    z-index: 0;
+    border-radius: 0;
+  }
+
+
+  .stage-bouquet {
+    position: relative; width: 320px; height: 360px;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .stage-bouquet-flowers {
+    position: absolute; bottom: 38%; left: 0; right: 0;
+    display: flex; justify-content: center; align-items: flex-end;
+    pointer-events: none;
+  }
+  .stage-flower { width: 72px; height: 80px; margin: 0 -12px; }
+  .stage-bouquet-empty {
+    font-family: 'Fraunces', serif; font-style: italic;
+    font-size: 16px; color: var(--ink-faint);
+    text-align: center; max-width: 260px;
+    position: absolute; bottom: 62%; left: 50%; transform: translateX(-50%);
+  }
+  .stage-jar { width: 100%; height: auto; }
+
+  /* ── Pulse rings ───────────────────────────────────────────────────── */
+  /* ── Rising rays ── */
+  .rays-anchor {
+    position: absolute;
+    left: 50%; bottom: 30%;
+    width: 0; height: 0;
+    pointer-events: none;
+  }
+  .ray-arm {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0; height: 0;
+    transform-origin: 0 0;
+  }
+  .ray-inner {
+    position: absolute;
+    bottom: 0; left: -1.5px;
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(to top, rgba(255,255,255,0.32), rgba(255,255,255,0));
+    transform-origin: bottom center;
+    opacity: 0;
+  }
+  .stage.paused .ray-inner { animation-play-state: paused; }
+  .ray-arm:nth-child(1) { transform: rotate(-82deg); }
+  .ray-arm:nth-child(2) { transform: rotate(-62deg); }
+  .ray-arm:nth-child(3) { transform: rotate(-42deg); }
+  .ray-arm:nth-child(4) { transform: rotate(-20deg); }
+  .ray-arm:nth-child(5) { transform: rotate(0deg);   }
+  .ray-arm:nth-child(6) { transform: rotate(20deg);  }
+  .ray-arm:nth-child(7) { transform: rotate(42deg);  }
+  .ray-arm:nth-child(8) { transform: rotate(62deg);  }
+  .ray-arm:nth-child(9) { transform: rotate(82deg);  }
+  .ray-arm:nth-child(1) .ray-inner { height: 25vmin; animation: ray-grow 4s 0.05s ease-out infinite; }
+  .ray-arm:nth-child(2) .ray-inner { height: 31vmin; animation: ray-grow 4s 0.10s ease-out infinite; }
+  .ray-arm:nth-child(3) .ray-inner { height: 36vmin; animation: ray-grow 4s 0.20s ease-out infinite; }
+  .ray-arm:nth-child(4) .ray-inner { height: 40vmin; animation: ray-grow 4s 0.30s ease-out infinite; }
+  .ray-arm:nth-child(5) .ray-inner { height: 41vmin; animation: ray-grow 4s 0.40s ease-out infinite; }
+  .ray-arm:nth-child(6) .ray-inner { height: 40vmin; animation: ray-grow 4s 0.30s ease-out infinite; }
+  .ray-arm:nth-child(7) .ray-inner { height: 36vmin; animation: ray-grow 4s 0.20s ease-out infinite; }
+  .ray-arm:nth-child(8) .ray-inner { height: 31vmin; animation: ray-grow 4s 0.10s ease-out infinite; }
+  .ray-arm:nth-child(9) .ray-inner { height: 34vmin; animation: ray-grow 4s 0.05s ease-out infinite; }
+  @keyframes ray-grow {
+    0%   { opacity: 0;    transform: scaleY(0.15); }
+    18%  { opacity: 0.62; }
+    60%  { opacity: 0.28; }
+    100% { opacity: 0;    transform: scaleY(1.0); }
+  }
+
+  /* ── Bouquet PNG stage (break screen) ───────────────────────────────── */
+  .bq-stage {
+    position: relative;
+    width: 100%; height: 100%;
+    overflow: visible;
+  }
+  .bq-img {
+    position: absolute;
+    inset: 0; width: 100%; height: 100%;
+    object-fit: contain;
+    z-index: 2;
+    transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .bq-vis { opacity: 1; }
+  .bq-hid { opacity: 0; pointer-events: none; }
+
+  /* Ray anchor at the bouquet wrap center (~73% down, 50% across) */
+  .bq-rays-anchor {
+    position: absolute;
+    left: 50%; top: 73%;
+    width: 0; height: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .bq-ray-arm {
+    position: absolute;
+    top: 0; left: 0;
+    width: 0; height: 0;
+    transform-origin: 0 0;
+  }
+  .bq-ray-inner {
+    position: absolute;
+    bottom: 0; left: -2px;
+    width: 4px;
+    border-radius: 4px;
+    background: linear-gradient(to top,
+      rgba(255,220,170,0.00) 0%,
+      rgba(255,220,170,0.70) 35%,
+      rgba(255,220,170,0.00) 100%
+    );
+    transform-origin: bottom center;
+    opacity: 0;
+  }
+  /* 12 arms — full 360° */
+  .bq-ray-arm:nth-child(1)  { transform: rotate(0deg);   }
+  .bq-ray-arm:nth-child(2)  { transform: rotate(30deg);  }
+  .bq-ray-arm:nth-child(3)  { transform: rotate(60deg);  }
+  .bq-ray-arm:nth-child(4)  { transform: rotate(90deg);  }
+  .bq-ray-arm:nth-child(5)  { transform: rotate(120deg); }
+  .bq-ray-arm:nth-child(6)  { transform: rotate(150deg); }
+  .bq-ray-arm:nth-child(7)  { transform: rotate(180deg); }
+  .bq-ray-arm:nth-child(8)  { transform: rotate(210deg); }
+  .bq-ray-arm:nth-child(9)  { transform: rotate(240deg); }
+  .bq-ray-arm:nth-child(10) { transform: rotate(270deg); }
+  .bq-ray-arm:nth-child(11) { transform: rotate(300deg); }
+  .bq-ray-arm:nth-child(12) { transform: rotate(330deg); }
+  /* Ray lengths in vmin — scales with viewport */
+  .bq-ray-arm:nth-child(1)  .bq-ray-inner { height: 16vmin; }
+  .bq-ray-arm:nth-child(2)  .bq-ray-inner { height: 20vmin; }
+  .bq-ray-arm:nth-child(3)  .bq-ray-inner { height: 26vmin; }
+  .bq-ray-arm:nth-child(4)  .bq-ray-inner { height: 30vmin; }
+  .bq-ray-arm:nth-child(5)  .bq-ray-inner { height: 28vmin; }
+  .bq-ray-arm:nth-child(6)  .bq-ray-inner { height: 24vmin; }
+  .bq-ray-arm:nth-child(7)  .bq-ray-inner { height: 22vmin; }
+  .bq-ray-arm:nth-child(8)  .bq-ray-inner { height: 24vmin; }
+  .bq-ray-arm:nth-child(9)  .bq-ray-inner { height: 28vmin; }
+  .bq-ray-arm:nth-child(10) .bq-ray-inner { height: 30vmin; }
+  .bq-ray-arm:nth-child(11) .bq-ray-inner { height: 26vmin; }
+  .bq-ray-arm:nth-child(12) .bq-ray-inner { height: 20vmin; }
+  /* Burst animation */
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(1)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.00s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(2)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.03s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(3)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.06s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(4)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.09s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(5)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.06s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(6)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.03s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(7)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.00s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(8)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.03s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(9)  .bq-ray-inner { animation: bq-ray-burst 1.6s 0.06s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(10) .bq-ray-inner { animation: bq-ray-burst 1.6s 0.09s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(11) .bq-ray-inner { animation: bq-ray-burst 1.6s 0.06s ease-out forwards; }
+  .bq-rays-anchor.bq-burst .bq-ray-arm:nth-child(12) .bq-ray-inner { animation: bq-ray-burst 1.6s 0.03s ease-out forwards; }
+  @keyframes bq-ray-burst {
+    0%   { opacity: 0;    transform: scaleY(0.05); }
+    10%  { opacity: 0.90; }
+    45%  { opacity: 0.48; }
+    100% { opacity: 0;    transform: scaleY(1.0);  }
+  }
+
+  /* ── Bottom controls ───────────────────────────────────────────────── */
+  .bottom-controls {
+    display: flex; align-items: center; gap: 24px;
+    margin-top: auto; padding-top: 2vh;
+  }
+  .pill-btn {
+    display: inline-flex; align-items: center; gap: 12px;
+    height: 52px; padding: 0 24px; border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+    transition: transform .15s, background .15s, color .15s, border-color .15s, box-shadow .15s;
+  }
+  .pill-btn:hover { transform: translateY(-1px); background: var(--surface-hover); }
+  .pill-btn.primary {
+    background: var(--accent); color: var(--btn-on-accent);
+    border-color: var(--accent);
+    box-shadow: 0 6px 22px var(--shadow);
+    min-width: 168px; justify-content: center;
+  }
+  .pill-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 8px 28px var(--shadow); }
+  .pill-btn .kbd-hint { font-size: 10px; opacity: .55; margin-left: 8px; letter-spacing: .12em; text-transform: none; }
+
+  /* ── Icon buttons ──────────────────────────────────────────────────── */
+  .icon-btn { position: relative; }
+  .icon-btn .btn-state { transition: opacity 0.15s; }
+  .icon-btn .btn-hover { position: absolute; opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+  .icon-btn:hover .btn-state { opacity: 0; }
+  .icon-btn:hover .btn-hover { opacity: 1; }
+  .icon-btn {
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-soft);
+    display: grid; place-items: center;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform .15s, background .15s, color .15s, border-color .15s, box-shadow .15s;
+  }
+  .icon-btn:hover {
+    background: var(--ink); color: var(--ink-inverse);
+    border-color: var(--ink);
+    transform: scale(1.05);
+    box-shadow: 0 4px 16px var(--shadow);
+  }
+  .icon-btn:active { transform: scale(.96); }
+
+  /* ── Bottom right ──────────────────────────────────────────────────── */
+  .bottom-right {
+    position: fixed; right: 28px; bottom: 28px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
+    z-index: 15;
+  }
+  .durations {
+    display: grid; grid-template-columns: 28px 64px auto;
+    column-gap: 12px; row-gap: 4px; align-items: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft);
+  }
+  .durations .row { display: contents; }
+  .durations .row .swatch-wrap { display: flex; justify-content: center; align-items: center; height: 14px; }
+  .durations .row .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .durations .row.short .swatch { width: 8px; height: 4px; border-radius: 4px; background: var(--sage); }
+  .durations .row.long  .swatch { width: 16px; height: 4px; border-radius: 4px; background: var(--sage); }
+  .durations .row .lbl { letter-spacing: .18em; text-transform: uppercase; opacity: .75; text-align: left; }
+  .durations .row b { font-weight: 600; color: var(--ink); text-align: right; }
+  .durations-foot {
+    margin-top: 8px; padding-top: 8px;
+    border-top: 1px dashed var(--border-dash);
+    font-family: 'Inter', sans-serif; font-size: 11px;
+    color: var(--ink-soft); text-align: right; font-style: italic; opacity: .85;
+  }
+
+  /* ── Settings modal ────────────────────────────────────────────────── */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: var(--backdrop);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: grid; place-items: center;
+    z-index: 50;
+    animation: fade-in .2s ease;
+  }
+  @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+  .modal {
+    width: min(520px, 92vw);
+    background: var(--surface-card);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px var(--shadow), 0 0 0 1px var(--border);
+    padding: 28px 32px;
+    animation: pop .25s cubic-bezier(.2,.7,.3,1);
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(8px) scale(.98); }
+    to   { opacity: 1; transform: none; }
+  }
+  .modal h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400; font-size: 28px; margin: 0 0 4px; letter-spacing: -.02em;
+    color: var(--ink);
+  }
+  .setting-group {
+    background: var(--fill);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 4px 16px; margin-top: 12px;
+  }
+  .setting-group + .setting-group { margin-top: 16px; }
+  .setting-group:last-of-type { margin-bottom: 16px; }
+  .setting-group-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: .24em; text-transform: uppercase;
+    color: var(--ink-faint); padding: 12px 0 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .setting-group-label .group-marker { display: inline-flex; align-items: center; gap: 4px; }
+  .setting-group-label .gm-dot    { width: 8px;  height: 8px;  border-radius: 50%; background: var(--accent); }
+  .setting-group-label .gm-dash-s { width: 8px;  height: 4px; border-radius: 4px; background: var(--sage); }
+  .setting-group-label .gm-dash-l { width: 16px; height: 4px; border-radius: 4px; background: var(--sage); }
+  .setting-row {
+    display: grid; grid-template-columns: 1fr auto 52px; align-items: center;
+    column-gap: 12px; padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-row:last-child { border-bottom: 0; }
+  .setting-row .setting-control {
+    display: flex; align-items: center;
+    justify-content: center;
+  }
+  .setting-label .name { font-family: 'Fraunces', serif; font-size: 19px; color: var(--ink); }
+  .stepper {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--fill); padding: 4px; border-radius: 12px;
+  }
+  .step-btn {
+    width: 32px; height: 32px; border: none; background: transparent;
+    border-radius: 8px; font-size: 16px; color: var(--ink-soft);
+    display: grid; place-items: center; transition: background .12s, color .12s;
+  }
+  .step-btn:hover { background: var(--fill-hover); color: var(--ink); }
+  .step-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .step-val {
+    min-width: 60px; text-align: center;
+    font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500;
+    font-variant-numeric: tabular-nums; color: var(--ink);
+    cursor: text;
+  }
+  .step-val:hover { opacity: .7; }
+  .step-input {
+    width: 60px; min-width: 60px; text-align: center;
+    font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500;
+    color: var(--ink); background: transparent;
+    border: none; border-bottom: 1.5px solid var(--accent);
+    outline: none; padding: 0 2px;
+    -moz-appearance: textfield;
+  }
+  .step-input::-webkit-outer-spin-button,
+  .step-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .step-unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-faint);
+    text-align: left;
+  }
+  .modal-actions {
+    display: flex; justify-content: space-between; align-items: center; margin-top: 36px;
+  }
+  .modal-actions .btn-primary { margin-left: auto; }
+  .reset-btn { display: inline-flex; align-items: center; gap: 8px; }
+  .btn-text {
+    border: none; background: transparent;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    letter-spacing: .2em; text-transform: uppercase;
+    color: var(--ink-soft); padding: 8px 4px;
+    transition: color .15s;
+  }
+  .btn-text:hover { color: var(--ink); }
+  .btn-primary {
+    border: none; background: var(--accent); color: var(--btn-on-accent);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    letter-spacing: .2em; text-transform: uppercase;
+    padding: 12px 24px; border-radius: 999px;
+    transition: background .15s, transform .12s;
+  }
+  .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+
+  .top-right-btns {
+    position: absolute; top: 20px; right: 20px;
+    z-index: 15; display: flex; flex-direction: column; gap: 8px; align-items: center;
+  }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     RESPONSIVE
+  ═══════════════════════════════════════════════════════════════════ */
+
+  /* ── Tablet 700–959px ── */
+  @media (min-width: 700px) and (max-width: 959px) {
+    .timer-display { font-size: clamp(64px, 9vw, 110px) !important; }
+    .flower-stage  { width: min(48vh, 420px) !important; height: min(48vh, 420px) !important; }
+    .drawer.open   { width: 280px; }
+    .pill-btn      { height: 46px !important; padding: 0 20px !important; gap: 10px !important; }
+    .pill-btn.primary, .pill-btn.running { min-width: 148px !important; }
+  }
+
+  /* ── Mobile <700px ── */
+  @media (max-width: 699px) {
+    body { min-width: 0 !important; }
+    #app-root { min-width: 0 !important; }
+
+    .drawer { display: none !important; }
+
+    .stage { padding-top: 3vh !important; }
+
+    .timer-display { font-size: clamp(52px, 15vw, 88px) !important; }
+
+    .flower-stage {
+      flex: 1 !important;
+      width: min(90vw, calc(100vh - 180px)) !important;
+      height: auto !important;
+      max-width: 480px !important;
+      margin-top: 2vh !important;
+      align-self: stretch !important;
+    }
+
+    .top-right-btns { top: 12px !important; right: 12px !important; gap: 6px !important; }
+    .icon-btn { width: 44px !important; height: 44px !important; }
+
+    .bottom-controls { gap: 10px !important; padding-top: 1vh !important; }
+    .pill-btn { height: 46px !important; padding: 0 16px !important; gap: 8px !important; font-size: 13px !important; }
+    .pill-btn.primary, .pill-btn.running { min-width: 136px !important; }
+    .pill-btn .kbd-hint { display: none !important; }
+
+    .modal { padding: 20px 18px !important; border-radius: 14px !important; }
+  }
+
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" />
+      <feDisplacementMap in="SourceGraphic" scale="0.9" />
+    </filter>
+    <filter id="rough2">
+      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="7" />
+      <feDisplacementMap in="SourceGraphic" scale="1.6" />
+    </filter>
+  </defs>
+</svg>
+
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<script type="text/babel">
+
+// ── Sounds ──────────────────────────────────────────────────────────────────
+const _SND = {
+  // [BASE64 AUDIO EMBEDDED HERE]
+  // [BASE64 AUDIO EMBEDDED HERE]
+  // [BASE64 AUDIO EMBEDDED HERE]
+};
+
+// ── Flower colors (unchanged — will be replaced when new flower is built) ─────
+const FLOWER_COLORS = {
+  petal: '#e8a4a4', petalEdge: '#c0432a', pollen: '#e6b85a',
+  pollenDark: '#a87a2a', stem: '#6b8262', ink: '#2a2622',
+};
+
+function BloomFlower({ stage = 0 }) {
+  const s = Math.max(0, Math.min(1, stage));
+  const petalCount = 8;
+  const ease = x => x < .5 ? 2*x*x : 1 - Math.pow(-2*x+2,2)/2;
+  const o = ease(s);
+  const petalLen = 6 + o*78, petalWid = 4 + o*38, petalDist = 4 + o*18;
+  const centerR = 7 + o*11, stemH = 60 + o*80, leafScale = 0.2 + o*0.9;
+  const sway = Math.sin(s * Math.PI * 2) * 1.5;
+
+  return (
+    <svg className="flower" viewBox="-220 -240 440 480" style={{transform:`rotate(${sway}deg)`}}>
+      <g className="roughen">
+        <path d={`M 0 ${centerR+4} Q -3 ${centerR+40} 2 ${centerR+stemH*.4} Q 8 ${centerR+stemH*.75} -2 ${centerR+stemH}`}
+          stroke={FLOWER_COLORS.stem} strokeWidth="3" fill="none" strokeLinecap="round" opacity={0.85}/>
+        {leafScale > 0.3 && (
+          <g transform={`translate(0 ${centerR+stemH*.55}) scale(${leafScale})`}>
+            <path d="M 0 0 Q -40 -8 -56 14 Q -34 12 -8 8 Q -2 6 0 0 Z"
+              fill={FLOWER_COLORS.stem} fillOpacity=".55" stroke={FLOWER_COLORS.stem} strokeWidth="2" strokeLinejoin="round"/>
+            <path d="M -52 12 Q -28 8 -6 4" stroke={FLOWER_COLORS.stem} strokeWidth="1.5" strokeOpacity=".6" fill="none"/>
+          </g>
+        )}
+        {leafScale > 0.55 && (
+          <g transform={`translate(0 ${centerR+stemH*.3}) scale(${leafScale*.7}) rotate(180)`}>
+            <path d="M 0 0 Q -36 -6 -50 12 Q -28 10 -6 6 Q -1 4 0 0 Z"
+              fill={FLOWER_COLORS.stem} fillOpacity=".45" stroke={FLOWER_COLORS.stem} strokeWidth="2" strokeLinejoin="round"/>
+          </g>
+        )}
+      </g>
+      <g className="roughen">
+        {Array.from({length:petalCount}).map((_,i) => {
+          const angle = (i*360/petalCount)+(180/petalCount);
+          return (
+            <g key={'b'+i} transform={`rotate(${angle}) translate(0 ${-petalDist*.85})`}>
+              <ellipse cx="0" cy={-petalLen*.45} rx={petalWid*.9} ry={petalLen*.55}
+                fill={FLOWER_COLORS.petal} fillOpacity={0.55+o*.15}
+                stroke={FLOWER_COLORS.petalEdge} strokeOpacity=".5" strokeWidth="1.5"/>
+            </g>
+          );
+        })}
+      </g>
+      <g className="roughen">
+        {Array.from({length:petalCount}).map((_,i) => (
+          <g key={'f'+i} transform={`rotate(${i*360/petalCount}) translate(0 ${-petalDist})`}>
+            <ellipse cx="0" cy={-petalLen*.45} rx={petalWid} ry={petalLen*.55}
+              fill={FLOWER_COLORS.petal} fillOpacity={0.78+o*.18}
+              stroke={FLOWER_COLORS.petalEdge} strokeWidth="1.6" strokeOpacity={0.78}/>
+            {o > 0.3 && (
+              <path d={`M 0 ${-petalLen*.05} Q ${petalWid*.15} ${-petalLen*.4} 0 ${-petalLen*.85}`}
+                stroke={FLOWER_COLORS.petalEdge} strokeOpacity={0.35*o} strokeWidth="1" fill="none"/>
+            )}
+          </g>
+        ))}
+      </g>
+      <g className="roughen">
+        <circle cx="0" cy="0" r={centerR} fill={FLOWER_COLORS.pollen} stroke={FLOWER_COLORS.ink} strokeWidth="1.5"/>
+        {o > 0.45 && Array.from({length:8}).map((_,i) => {
+          const a = i*45*Math.PI/180, r = centerR*.55;
+          return <circle key={'p'+i} cx={Math.cos(a)*r} cy={Math.sin(a)*r} r={1.4}
+            fill={FLOWER_COLORS.pollenDark} opacity={(o-.45)*1.8}/>;
+        })}
+        {o > 0.6 && <circle cx="-1.5" cy="-1.5" r={centerR*.28} fill={FLOWER_COLORS.pollenDark} opacity={(o-.6)*2}/>}
+      </g>
+      {o < 0.12 && (
+        <g className="roughen">
+          <ellipse cx="0" cy="-6" rx="10" ry="15" fill={FLOWER_COLORS.petal} fillOpacity=".85"
+            stroke={FLOWER_COLORS.petalEdge} strokeWidth="1.5"/>
+          <path d="M -8 4 Q 0 -2 8 4" stroke={FLOWER_COLORS.stem} strokeWidth="2" fill="none" strokeLinecap="round"/>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+// ── App logic ─────────────────────────────────────────────────────────────────
+
+const DEFAULT_SETTINGS = { focus:25, shortBreak:5, longBreak:15, roundsBeforeLong:3 };
+
+function loadSettings() {
+  try { const r = localStorage.getItem('bloom.settings'); if (r) return {...DEFAULT_SETTINGS,...JSON.parse(r)}; } catch(e){}
+  return DEFAULT_SETTINGS;
+}
+function saveSettings(s) { try { localStorage.setItem('bloom.settings', JSON.stringify(s)); } catch(e){} }
+function loadTheme() { return localStorage.getItem('bloom.theme') || 'light'; }
+
+function buildSchedule(roundsBeforeLong, totalCycles=2) {
+  const out = [];
+  for (let c=0; c<totalCycles; c++) {
+    for (let i=0; i<roundsBeforeLong; i++) {
+      out.push({kind:'focus'});
+      out.push({kind:'short'});
+    }
+    out.push({kind:'focus'});
+    out.push({kind:'long'});
+  }
+  return out;
+}
+function TimerDigits({secs}) {
+  secs = Math.max(0, Math.ceil(secs));
+  const mm = String(Math.floor(secs/60)).padStart(2,'0');
+  const ss = String(secs%60).padStart(2,'0');
+  return <>
+    <span className="digit">{mm[0]}</span>
+    <span className="digit">{mm[1]}</span>
+    <span className="digit-sep">:</span>
+    <span className="digit">{ss[0]}</span>
+    <span className="digit">{ss[1]}</span>
+  </>;
+}
+
+function formatTime(secs) {
+  secs = Math.max(0, Math.ceil(secs));
+  return `${String(Math.floor(secs/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`;
+}
+const KIND_LABEL = {focus:'Focus', short:'Short Break', long:'Long Break'};
+function sessionDuration(kind, s) {
+  return (kind==='focus' ? s.focus : kind==='short' ? s.shortBreak : s.longBreak) * 60;
+}
+
+// Icons
+const IconPause    = () => <svg width="20" height="20" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>;
+const IconPlay     = () => <svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 5 L19 12 L7 19 Z" fill="currentColor"/></svg>;
+const IconSkip     = () => <svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 5 L15 12 L6 19 Z" fill="currentColor"/><rect x="16" y="5" width="2.5" height="14" rx="1" fill="currentColor"/></svg>;
+const IconSettings = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/><circle cx="8" cy="6" r="2.2" fill="var(--bg)" stroke="currentColor" strokeWidth="1.6"/><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/><circle cx="16" cy="12" r="2.2" fill="var(--bg)" stroke="currentColor" strokeWidth="1.6"/><line x1="3" y1="18" x2="21" y2="18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/><circle cx="10" cy="18" r="2.2" fill="var(--bg)" stroke="currentColor" strokeWidth="1.6"/></svg>;
+const IconSpeaker    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>;
+const IconSpeakerOff = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>;
+const IconChevron  = ({open}) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{transform:open?'rotate(180deg)':'none',transition:'transform .25s'}}><path d="M9 6L15 12L9 18" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+const IconReset    = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 12A8 8 0 1 1 7 17.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M4 6L4 12L10 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+const IconClose    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>;
+const IconSun      = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.6"/><path d="M12 2V4M12 20V22M2 12H4M20 12H22M4.9 4.9L6.3 6.3M17.7 17.7L19.1 19.1M4.9 19.1L6.3 17.7M17.7 6.3L19.1 4.9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>;
+const IconMoon     = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+
+const MiniBouquetFlower = ({color='#e8a4a4'}) => (
+  <svg className="bouquet-flower" viewBox="-20 -22 40 44">
+    {[0,1,2,3,4,5].map(i => {
+      const a=i*60*Math.PI/180;
+      return <ellipse key={i} cx={Math.cos(a)*6} cy={Math.sin(a)*6} rx={5} ry={7}
+        transform={`rotate(${i*60} ${Math.cos(a)*6} ${Math.sin(a)*6})`}
+        fill={color} stroke="#c0432a" strokeWidth="1.2"/>;
+    })}
+    <circle cx="0" cy="0" r="3.5" fill="#e6b85a" stroke="#2a2622" strokeWidth="1"/>
+  </svg>
+);
+
+const Jar = () => (
+  <svg className="jar-svg" viewBox="0 0 110 70">
+    <path d="M 18 18 Q 18 12 24 11 L 30 6 L 80 6 L 86 11 Q 92 12 92 18 L 92 60 Q 92 66 86 66 L 24 66 Q 18 66 18 60 Z"
+      fill="rgba(180,210,225,.30)" stroke="#2a2622" strokeWidth="1.6"/>
+    <line x1="22" y1="38" x2="88" y2="38" stroke="#6b8262" strokeWidth="1" strokeDasharray="3 3" opacity=".6"/>
+  </svg>
+);
+
+function Drawer({open, onToggle, schedule, currentIndex, bouquet, focusMin, breakMin, roundsCompleted, onSaveBouquet, onNewBouquet}) {
+  return (
+    <aside className={`drawer ${open?'open':''}`}
+      onClick={!open?onToggle:undefined}
+      role={!open?'button':undefined}
+      tabIndex={!open?0:undefined}
+      aria-label={!open?'Open drawer':undefined}>
+
+      <div className="drawer-tab">
+        <span className="logo">Bloom</span>
+        <button className="drawer-handle" onClick={e=>{e.stopPropagation();onToggle();}} aria-label={open?'Close drawer':'Open drawer'}>
+          <IconChevron open={open}/>
+        </button>
+      </div>
+
+      <div className="today-mini">
+        <div className="today-mini-row" title="focused today"><span className="tm-marker tm-focus"/><span className="tm-num">{focusMin}<span className="tm-unit">m</span></span></div>
+        <div className="today-mini-row" title="break today"><span className="tm-marker tm-break"/><span className="tm-num">{breakMin}<span className="tm-unit">m</span></span></div>
+      </div>
+
+      <div className="drawer-spacer"/>
+
+      <div className="round-indicator">
+        {(()=>{
+          const roundSize=(schedule.findIndex(s=>s.kind==='long')+1)||8;
+          const roundStart=Math.floor(currentIndex/roundSize)*roundSize;
+          return schedule.slice(roundStart,Math.min(roundStart+roundSize,schedule.length)).map((s,i)=>{
+            const abs=roundStart+i;
+            const state=abs<currentIndex?'done':abs===currentIndex?'current':'todo';
+            const style={};
+            if(s.kind==='focus') Object.assign(style,{width:8,height:8,borderRadius:'50%'});
+            if(s.kind==='short') Object.assign(style,{width:8,height:4,borderRadius:4});
+            if(s.kind==='long')  Object.assign(style,{width:16,height:4,borderRadius:4});
+            const color=s.kind==='focus'?'var(--accent)':'var(--sage)';
+            style.border=`1.5px solid ${color}`;
+            if(state==='done') style.background=color;
+            if(state==='current'){style.background=color;style.boxShadow=`0 0 0 3px ${s.kind==='focus'?'rgba(201,123,110,.22)':'rgba(78,122,94,.22)'}`;}
+            return <div key={i} style={style} title={KIND_LABEL[s.kind]}/>;
+          });
+        })()}
+      </div>
+
+      {open && (<>
+        <div className="drawer-section summary-section">
+          <div className="drawer-section-title">Today so far</div>
+          <div className="summary-grid" style={{gridTemplateColumns:'1fr 1fr'}}>
+            <div className="summary-stat"><div className="stat-num">{focusMin}<span className="stat-unit">m</span></div><div className="stat-label">focused</div></div>
+            <div className="summary-stat"><div className="stat-num">{breakMin}<span className="stat-unit">m</span></div><div className="stat-label">on break</div></div>
+          </div>
+        </div>
+        <div className="drawer-section bouquet-section">
+          <div className="drawer-section-title">Today's bouquet</div>
+          <div className={`bouquet-jar ${bouquet.length>0?'has-flowers':''}`}>
+            {bouquet.length>0 ? (
+              <div className="bouquet-flowers">
+                {bouquet.slice(0,7).map((f,i) => {
+                  const angle=(i-(Math.min(bouquet.length,7)-1)/2)*9;
+                  const dy=Math.abs(i-(Math.min(bouquet.length,7)-1)/2)*3;
+                  return <div key={i} style={{transform:`rotate(${angle}deg) translateY(${dy}px)`}}><MiniBouquetFlower color={f.color}/></div>;
+                })}
+              </div>
+            ) : <div className="bouquet-empty">empty — start a session</div>}
+            <Jar/>
+          </div>
+          <div className="bouquet-count">{bouquet.length} flower{bouquet.length===1?'':'s'} picked</div>
+          <div className="drawer-actions">
+            <button className="bouquet-action-btn" onClick={onSaveBouquet} disabled={bouquet.length===0}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21" fill="none" stroke="var(--ink-inverse)" strokeWidth="2"/><polyline points="7 3 7 8 15 8" fill="none" stroke="var(--ink-inverse)" strokeWidth="2"/></svg>
+              Save bouquet
+            </button>
+            <button className="bouquet-action-btn secondary" onClick={onNewBouquet} disabled={bouquet.length===0}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg>
+              New bouquet
+            </button>
+          </div>
+        </div>
+      </>)}
+    </aside>
+  );
+}
+
+function Stepper({value, onChange, min=1, max=99}) {
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState('');
+  const startEdit = () => { setDraft(String(value)); setEditing(true); };
+  const commit = () => {
+    const n = parseInt(draft, 10);
+    if (!isNaN(n)) onChange(Math.min(max, Math.max(min, n)));
+    setEditing(false);
+  };
+  return (
+    <div className="stepper">
+      <button className="step-btn" onClick={()=>onChange(Math.max(min,value-1))} disabled={value<=min}>−</button>
+      {editing ? (
+        <input className="step-input" type="number" value={draft} min={min} max={max}
+          onChange={e=>setDraft(e.target.value)}
+          onFocus={e=>e.target.select()}
+          onBlur={commit}
+          onKeyDown={e=>{if(e.key==='Enter')commit();if(e.key==='Escape')setEditing(false);}}
+          autoFocus/>
+      ) : (
+        <span className="step-val" onClick={startEdit} title="Click to type a number">{value}</span>
+      )}
+      <button className="step-btn" onClick={()=>onChange(Math.min(max,value+1))} disabled={value>=max}>+</button>
+    </div>
+  );
+}
+function SettingRow({name, value, onChange, min, max, unit}) {
+  return (
+    <div className="setting-row">
+      <div className="setting-label"><div className="name">{name}</div></div>
+      <div className="setting-control"><Stepper value={value} onChange={onChange} min={min} max={max}/></div>
+      <span className="step-unit">{unit}</span>
+    </div>
+  );
+}
+function SettingsModal({settings, onClose, onSave}) {
+  const [draft, setDraft] = React.useState(settings);
+  const update = (k,v) => setDraft(d=>({...d,[k]:v}));
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+          <div><h2>Tune your rhythm</h2></div>
+          <button className="btn-text" onClick={onClose} style={{padding:8}}><IconClose/></button>
+        </div>
+        <div className="setting-group">
+          <div className="setting-group-label"><span className="group-marker"><span className="gm-dot"/><span className="gm-dash-s"/></span>one round</div>
+          <SettingRow name="Focus session" value={draft.focus} onChange={v=>update('focus',v)} min={1} max={90} unit="min"/>
+          <SettingRow name="Short break" value={draft.shortBreak} onChange={v=>update('shortBreak',v)} min={1} max={30} unit="min"/>
+        </div>
+        <div className="setting-group">
+          <div className="setting-group-label"><span className="group-marker"><span className="gm-dash-l"/></span>long break</div>
+          <SettingRow name="Long break" value={draft.longBreak} onChange={v=>update('longBreak',v)} min={1} max={60} unit="min"/>
+          <SettingRow name="Long break after" value={draft.roundsBeforeLong} onChange={v=>update('roundsBeforeLong',v)} min={2} max={8} unit="rounds"/>
+        </div>
+        <div className="modal-actions">
+          <button className="btn-text reset-btn" onClick={()=>setDraft(DEFAULT_SETTINGS)}><IconReset/><span>reset</span></button>
+          <button className="btn-primary" onClick={()=>onSave(draft)}>save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const _BQ_IMAGES = [
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+  // [BASE64 IMAGE EMBEDDED HERE]
+];
+
+function BreakBouquet({bouquet}) {
+  const initStep = Math.min(bouquet.length, 9);
+  const showingRef = React.useRef('a');
+  const [srcA, setSrcA] = React.useState(_BQ_IMAGES[initStep]);
+  const [srcB, setSrcB] = React.useState(_BQ_IMAGES[initStep]);
+  const [visA, setVisA] = React.useState(true);
+  const raysRef = React.useRef(null);
+  const prevLen = React.useRef(bouquet.length);
+
+  React.useEffect(() => {
+    if (bouquet.length <= prevLen.current) { prevLen.current = bouquet.length; return; }
+    const newStep = Math.min(bouquet.length, 9);
+
+    // Burst rays
+    const rays = raysRef.current;
+    if (rays) {
+      rays.classList.remove('bq-burst');
+      void rays.offsetWidth;
+      rays.classList.add('bq-burst');
+      setTimeout(() => rays.classList.remove('bq-burst'), 1800);
+    }
+
+    // Crossfade to new image
+    if (showingRef.current === 'a') {
+      setSrcB(_BQ_IMAGES[newStep]);
+      setVisA(false);
+      showingRef.current = 'b';
+    } else {
+      setSrcA(_BQ_IMAGES[newStep]);
+      setVisA(true);
+      showingRef.current = 'a';
+    }
+    prevLen.current = bouquet.length;
+  }, [bouquet.length]);
+
+  return (
+    <div className="bq-stage">
+      <div className="bq-rays-anchor" ref={raysRef}>
+        {Array.from({length:12},(_,i)=>(
+          <div key={i} className="bq-ray-arm"><div className="bq-ray-inner"/></div>
+        ))}
+      </div>
+      <img className={`bq-img ${visA?'bq-vis':'bq-hid'}`} src={srcA} alt=""/>
+      <img className={`bq-img ${visA?'bq-hid':'bq-vis'}`} src={srcB} alt=""/>
+    </div>
+  );
+}
+
+function App() {
+  const [theme, setTheme] = React.useState(loadTheme);
+  const [muted, setMuted] = React.useState(false);
+
+  function playSound(key) {
+    if (muted) return;
+    const snd = _SND[key];
+    if (!snd) return;
+    snd.currentTime = 0;
+    snd.play().catch(()=>{});
+  }
+
+  const [settings, setSettings] = React.useState(loadSettings);
+  const [schedule, setSchedule] = React.useState(()=>buildSchedule(loadSettings().roundsBeforeLong));
+  const [currentIndex, setCurrentIndex] = React.useState(0);
+  const current = schedule[currentIndex] || schedule[0];
+  const [running, setRunning] = React.useState(false);
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [bouquet, setBouquet] = React.useState([]);
+  const [focusElapsedSec, setFocusElapsedSec] = React.useState(0);
+  const [breakElapsedSec, setBreakElapsedSec] = React.useState(0);
+  const [roundsCompleted, setRoundsCompleted] = React.useState(0);
+  const totalSec = sessionDuration(current.kind, settings);
+  const [remaining, setRemaining] = React.useState(totalSec);
+  const peonyVideoRef = React.useRef(null);
+  const VIDEO_DURATION = 3.75;
+
+  // Directly sync video frame to timer — fires on every 200ms tick
+  React.useEffect(() => {
+    const video = peonyVideoRef.current;
+    if (!video || current.kind !== 'focus') return;
+    if (!running && remaining >= totalSec) {
+      video.currentTime = 0;
+      return;
+    }
+    const t = Math.min((totalSec - remaining) / totalSec, 1); // 0→1 over session
+    // Ease-out (sqrt) so petals visibly open early, then slow into full bloom
+    const progress = Math.sqrt(t);
+    video.currentTime = Math.min(progress * VIDEO_DURATION, VIDEO_DURATION);
+  }, [remaining, running, current.kind, totalSec]);
+
+  // Apply theme to <html>
+  React.useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('bloom.theme', theme);
+  }, [theme]);
+
+  React.useEffect(()=>{ setRemaining(sessionDuration(current.kind, settings)); }, [currentIndex, settings]);
+  React.useEffect(()=>{ setSchedule(buildSchedule(settings.roundsBeforeLong)); }, [settings.roundsBeforeLong]);
+
+  React.useEffect(()=>{ if (running) playSound('start'); }, [running]);
+
+  React.useEffect(()=>{
+    if (!running) return;
+    const start=Date.now(), initial=remaining, kindAtStart=current.kind;
+    let lastT=start;
+    const iv=setInterval(()=>{
+      const now=Date.now(), dSec=(now-lastT)/1000; lastT=now;
+      if (kindAtStart==='focus') setFocusElapsedSec(s=>s+dSec);
+      else setBreakElapsedSec(s=>s+dSec);
+      const next=initial-(now-start)/1000;
+      if (next<=0) {
+        clearInterval(iv); setRemaining(0); setRunning(false);
+        playSound(kindAtStart==='focus' ? 'focusEnd' : 'breakEnd');
+        if (kindAtStart==='focus') {
+          const palette=['#e8a4a4','#f0c986','#c8a8d8','#a8c8e0','#b8d4a8','#e8b894'];
+          setBouquet(b=>[...b,{color:palette[Math.floor(Math.random()*palette.length)]}]);
+          setRoundsCompleted(r=>r+1);
+        }
+        if (kindAtStart==='long') {
+          setSchedule(prev=>[...prev,...buildSchedule(settings.roundsBeforeLong,1)]);
+          setTimeout(()=>setCurrentIndex(i=>i+1),800);
+        } else {
+          setTimeout(()=>setCurrentIndex(i=>Math.min(i+1,schedule.length-1)),800);
+        }
+      } else setRemaining(next);
+    }, 200);
+    return ()=>clearInterval(iv);
+  }, [running]);
+
+  const stage = current.kind==='focus' ? 1-remaining/totalSec : 0.15;
+
+  React.useEffect(()=>{ document.title=`${formatTime(remaining)} · ${KIND_LABEL[current.kind]} — Bloom`; }, [remaining, current]);
+
+  React.useEffect(()=>{
+    const onKey=e=>{
+      if (e.target.tagName==='INPUT'||settingsOpen) return;
+      if (e.code==='Space') { e.preventDefault(); setRunning(r=>!r); }
+      else if (e.key==='s'||e.key==='S') { setRunning(false); setCurrentIndex(i=>Math.min(i+1,schedule.length-1)); }
+    };
+    window.addEventListener('keydown', onKey);
+    return ()=>window.removeEventListener('keydown', onKey);
+  }, [settingsOpen, schedule.length]);
+
+  const stageClass=['stage', current.kind!=='focus'?'break':'', !running?'paused':''].join(' ');
+
+  return (
+    <div id="app-root">
+      <Drawer open={drawerOpen} onToggle={()=>setDrawerOpen(o=>!o)}
+        schedule={schedule} currentIndex={currentIndex} bouquet={bouquet}
+        focusMin={Math.floor(focusElapsedSec/60)} breakMin={Math.floor(breakElapsedSec/60)}
+        roundsCompleted={roundsCompleted}
+        onSaveBouquet={()=>alert(`Saved bouquet with ${bouquet.length} flowers.`)}
+        onNewBouquet={()=>{if(confirm('Start a new bouquet?'))setBouquet([]);}}/>
+
+      <main className={stageClass}>
+        <div className="timer-display"><TimerDigits secs={remaining} /></div>
+        <div className={`session-label ${current.kind} ${current.kind!=='focus'?'break':''} ${!running?'paused':''}`}>
+          <span className="indicator"/>
+          <span>{KIND_LABEL[current.kind]}</span>
+          {!running && <span style={{marginLeft:8,opacity:.6}}>· paused</span>}
+        </div>
+
+        <div className="flower-stage">
+          {running && current.kind==='focus' && (
+            <div className="rays-anchor">
+              <div className="ray-arm"><div className="ray-inner"/></div>
+              <div className="ray-arm"><div className="ray-inner"/></div>
+              <div className="ray-arm"><div className="ray-inner"/></div>
+              <div className="ray-arm"><div className="ray-inner"/></div>
+              <div className="ray-arm"><div className="ray-inner"/></div>
+              <div className="ray-arm"><div className="ray-inner"/></div>
+              <div className="ray-arm"><div className="ray-inner"/></div>
+              <div className="ray-arm"><div className="ray-inner"/></div>
+              <div className="ray-arm"><div className="ray-inner"/></div>
+            </div>
+          )}
+  // [BASE64 VIDEO EMBEDDED HERE]
+        </div>
+
+        <div className="bottom-controls">
+          <button className={`pill-btn ${running ? 'running' : 'primary paused'}`} onClick={()=>setRunning(r=>!r)}>
+            {running?<IconPause/>:<IconPlay/>}
+            <span>{running?'pause':'start'}</span>
+            <span className="kbd-hint">space</span>
+          </button>
+          <button className="pill-btn" onClick={()=>{setRunning(false);setCurrentIndex(i=>Math.min(i+1,schedule.length-1));}}>
+            <IconSkip/><span>skip</span><span className="kbd-hint">s</span>
+          </button>
+        </div>
+      </main>
+
+
+      <div className="top-right-btns">
+        <button className="icon-btn" onClick={()=>setTheme(t=>t==='light'?'dark':'light')} aria-label="Toggle theme" title={`Switch to ${theme==='light'?'dark':'light'} mode`}>
+          <span className="btn-state">{theme==='light' ? <IconSun/> : <IconMoon/>}</span>
+          <span className="btn-hover">{theme==='light' ? <IconMoon/> : <IconSun/>}</span>
+        </button>
+        <button className="icon-btn" onClick={()=>setMuted(m=>!m)} aria-label="Toggle sound" title={muted?'Unmute':'Mute'}>
+          <span className="btn-state">{muted ? <IconSpeakerOff/> : <IconSpeaker/>}</span>
+          <span className="btn-hover">{muted ? <IconSpeaker/> : <IconSpeakerOff/>}</span>
+        </button>
+      </div>
+
+      <div className="bottom-right">
+        <div>
+          <div className="durations">
+            <div className="row"><span className="swatch-wrap"><span className="swatch"/></span><span className="lbl">focus</span><b>{settings.focus}m</b></div>
+            <div className="row short"><span className="swatch-wrap"><span className="swatch"/></span><span className="lbl">short</span><b>{settings.shortBreak}m</b></div>
+            <div className="row long"><span className="swatch-wrap"><span className="swatch"/></span><span className="lbl">long</span><b>{settings.longBreak}m</b></div>
+          </div>
+          <div className="durations-foot">long break after {settings.roundsBeforeLong} rounds</div>
+        </div>
+        <button className="icon-btn" onClick={()=>setSettingsOpen(true)} aria-label="Settings">
+          <IconSettings/>
+        </button>
+      </div>
+
+      {settingsOpen && (
+        <SettingsModal settings={settings} onClose={()=>setSettingsOpen(false)}
+          onSave={s=>{setSettings(s);saveSettings(s);setSettingsOpen(false);}}/>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+import './globals.css';
+
+export const metadata = {
+  title: 'Bloom Timer',
+  description: 'A Pomodoro timer that blooms',
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body>
+        <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+          <defs>
+            <filter id="rough">
+              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" />
+              <feDisplacementMap in="SourceGraphic" scale="0.9" />
+            </filter>
+            <filter id="rough2">
+              <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="7" />
+              <feDisplacementMap in="SourceGraphic" scale="1.6" />
+            </filter>
+          </defs>
+        </svg>
+        {children}
+      </body>
+    </html>
+  );
+}

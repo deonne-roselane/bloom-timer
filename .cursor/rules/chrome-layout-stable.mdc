@@ -1,0 +1,28 @@
+---
+description: Keep Chrome/desktop peony layout stable; change only when necessary
+alwaysApply: true
+---
+
+# Chrome / desktop layout is locked
+
+The focus peony layout in **Chrome on desktop** is tuned and approved. Do **not** change it unless absolutely necessary.
+
+## Do not change without strong reason
+
+- `components/App.js`: `syncPeonyLayout`, `syncRaysBehindBud`, `PEONY_LAYOUT_SCALE_DESKTOP`, `PEONY_BUD_UP_FROM_ELEMENT_BOTTOM`, peony CSS variables (`--peony-height`, `--peony-scale`, `--peony-max-width`, `--peony-bottom`, `--rays-bottom`)
+- `app/globals.css`: `.peony-img`, `.rays-anchor`, `.flower-area` / `.stage` rules that affect **desktop** (outside mobile `@media (max-width: 699px)` blocks)
+- `public/peony-bloom.webm` or desktop video sizing behavior
+
+Prefer **Safari/iOS-only** paths (`lib/peonyMedia.js`, `.mov`, PNG fallback, `encode-peony-ios.sh`) and **mobile media queries** for platform fixes.
+
+## When changes are allowed
+
+- User explicitly asks to adjust desktop/Chrome sizing or layout
+- A bug is **reproducible only in Chrome/desktop** and cannot be fixed in shared code without touching the tuned values
+- Unavoidable shared refactor — change the smallest surface and preserve current desktop scale (~`1.45`) and bud-cap math
+
+## Before editing tuned layout code
+
+1. Confirm the task targets Safari, iOS, or mobile — implement there first.
+2. If desktop must change, say why in the PR/summary and keep the diff minimal.
+3. Do not “drive-by” resize, ray, or peony tweaks while fixing unrelated issues.
