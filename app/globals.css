@@ -607,24 +607,42 @@
     position: fixed; right: 28px; bottom: 28px;
     display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
     z-index: 30;
+    isolation: isolate;
   }
   .durations {
     display: grid; grid-template-columns: 28px 64px auto;
     column-gap: 12px; row-gap: 4px; align-items: center;
-    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--ink-soft);
+    -webkit-font-smoothing: antialiased;
   }
-  .durations .row { display: contents; }
-  .durations .row .swatch-wrap { display: flex; justify-content: center; align-items: center; height: 14px; }
-  .durations .row .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-  .durations .row.short .swatch { width: 8px; height: 4px; border-radius: 4px; background: var(--sage); }
-  .durations .row.long  .swatch { width: 16px; height: 4px; border-radius: 4px; background: var(--sage); }
-  .durations .row .lbl { letter-spacing: .18em; text-transform: uppercase; opacity: .75; text-align: left; }
-  .durations .row b { font-weight: 600; color: var(--ink); text-align: right; }
+  .durations .swatch-wrap { display: flex; justify-content: center; align-items: center; height: 14px; }
+  .durations .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .durations .swatch.short { width: 8px; height: 4px; border-radius: 4px; background: var(--sage); }
+  .durations .swatch.long  { width: 16px; height: 4px; border-radius: 4px; background: var(--sage); }
+  .durations .lbl {
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    text-align: left;
+  }
+  .durations .dur {
+    font-weight: 600;
+    font-synthesis: none;
+    color: var(--ink);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
   .durations-foot {
     margin-top: 8px; padding-top: 8px;
     border-top: 1px dashed var(--border-dash);
-    font-family: 'Inter', sans-serif; font-size: 11px;
-    color: var(--ink-soft); text-align: right; font-style: italic; opacity: .85;
+    font-family: 'Inter', sans-serif; font-size: 12px;
+    line-height: 1.4;
+    color: var(--ink-faint);
+    text-align: right; font-style: italic;
+    -webkit-font-smoothing: antialiased;
   }
 
   /* ── Settings modal ────────────────────────────────────────────────── */

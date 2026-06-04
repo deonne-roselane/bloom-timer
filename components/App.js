@@ -389,27 +389,21 @@ export default function App() {
       <div className="bottom-right">
         <div>
           <div className="durations">
-            <div className="row">
-              <span className="swatch-wrap">
-                <span className="swatch" />
-              </span>
-              <span className="lbl">focus</span>
-              <b>{settings.focus}m</b>
-            </div>
-            <div className="row short">
-              <span className="swatch-wrap">
-                <span className="swatch" />
-              </span>
-              <span className="lbl">short</span>
-              <b>{settings.shortBreak}m</b>
-            </div>
-            <div className="row long">
-              <span className="swatch-wrap">
-                <span className="swatch" />
-              </span>
-              <span className="lbl">long</span>
-              <b>{settings.longBreak}m</b>
-            </div>
+            <span className="swatch-wrap">
+              <span className="swatch" />
+            </span>
+            <span className="lbl">focus</span>
+            <span className="dur">{settings.focus}m</span>
+            <span className="swatch-wrap">
+              <span className="swatch short" />
+            </span>
+            <span className="lbl">short</span>
+            <span className="dur">{settings.shortBreak}m</span>
+            <span className="swatch-wrap">
+              <span className="swatch long" />
+            </span>
+            <span className="lbl">long</span>
+            <span className="dur">{settings.longBreak}m</span>
           </div>
           <div className="durations-foot">long break after {settings.roundsBeforeLong} rounds</div>
         </div>
