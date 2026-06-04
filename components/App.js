@@ -253,7 +253,7 @@ export default function App() {
   }, [running]);
 
   useEffect(() => {
-    document.title = `${formatTime(remaining)} · ${KIND_LABEL[current.kind]} — Bloom`;
+    document.title = `${formatTime(remaining)} · ${KIND_LABEL[current.kind]} — Bloom Timer`;
   }, [remaining, current.kind]);
 
   useEffect(() => {
@@ -284,10 +284,6 @@ export default function App() {
         focusMin={Math.floor(focusElapsedSec / 60)}
         breakMin={Math.floor(breakElapsedSec / 60)}
         roundsCompleted={roundsCompleted}
-        onSaveBouquet={() => alert(`Saved bouquet with ${bouquet.length} flowers.`)}
-        onNewBouquet={() => {
-          if (confirm('Start a new bouquet?')) setBouquet([]);
-        }}
       />
 
       <main className={stageClass}>

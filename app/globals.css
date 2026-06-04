@@ -114,7 +114,11 @@
     z-index: 20;
     overflow: hidden;
   }
-  .drawer.open { width: 320px; background: var(--surface-open); cursor: default; }
+  .drawer.open {
+    width: 320px;
+    background: var(--surface-open);
+    cursor: default;
+  }
   .drawer:not(.open) { cursor: pointer; }
   .drawer:not(.open):hover {
     background: var(--surface-hover);
@@ -177,19 +181,53 @@
 
   /* drawer-slide-hint removed */
 
-  .drawer-section {
-    padding: 16px 16px;
-    opacity: 0; transition: opacity .25s;
+  .drawer-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 20px 16px 24px;
+    overflow: hidden;
   }
-  .drawer.open .drawer-section { opacity: 1; transition-delay: .15s; }
-  .summary-section { padding-top: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-  .bouquet-section { padding-top: 16px; margin-top: auto; }
+  .drawer-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    max-width: 260px;
+    gap: 96px;
+  }
+  .drawer-panel-summary,
+  .drawer-panel-bouquet {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+  .drawer-panel .drawer-section-title {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .summary-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+  }
+  .summary-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
   .drawer-section-title {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px; letter-spacing: .22em; text-transform: uppercase;
     color: var(--ink-faint); margin-bottom: 12px;
   }
-  .summary-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; }
   .summary-stat .stat-num {
     font-family: 'Fraunces', serif;
     font-size: 28px; font-weight: 500; line-height: 1; color: var(--ink); letter-spacing: -.02em;
@@ -200,48 +238,34 @@
   .summary-stat .stat-label {
     font-family: 'Inter', sans-serif; font-size: 11px; color: var(--ink-soft); margin-top: 8px; line-height: 1.25;
   }
-  .bouquet-jar {
-    position: relative; height: 120px;
-    display: flex; align-items: flex-end; justify-content: center;
-    margin-bottom: 12px;
-    transition: height .35s cubic-bezier(.2,.7,.3,1);
+  .drawer-bouquet-wrap {
+    position: relative;
+    width: min(100%, 200px);
+    margin: 0 auto;
+    aspect-ratio: 896 / 1190;
   }
-  .bouquet-jar.has-flowers { height: 280px; }
-  .bouquet-flowers {
-    position: absolute; bottom: 50%; left: 0; right: 0; height: 50%;
-    display: flex; justify-content: center; align-items: flex-end;
+  .drawer-bouquet-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
     pointer-events: none;
+    opacity: 0;
+    image-rendering: auto;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
   }
-  .bouquet-flower { width: 44px; height: 50px; margin: 0 -8px; }
-  .bouquet-empty {
-    position: absolute; inset: auto 0 50% 0;
-    display: grid; place-items: center;
-    font-family: 'Fraunces', serif; font-style: italic;
-    font-size: 13px; color: var(--ink-faint); padding-bottom: 8px;
+  .drawer-bouquet-img.is-ready {
+    opacity: 1;
   }
-  .jar-svg { width: 78%; max-width: 200px; height: 50%; }
   .bouquet-count {
     font-family: 'JetBrains Mono', monospace; font-size: 10px;
     color: var(--ink-soft); letter-spacing: .12em; text-transform: uppercase;
-    text-align: center; margin-bottom: 20px;
+    text-align: center;
+    margin-bottom: 14px;
   }
-  .drawer-actions { display: flex; flex-direction: column; gap: 8px; }
-  .bouquet-action-btn {
-    display: flex; align-items: center; gap: 8px;
-    width: 100%; padding: 12px 16px; border-radius: 999px;
-    border: 1.5px solid var(--ink);
-    background: var(--ink); color: var(--ink-inverse);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
-    justify-content: center;
-    transition: transform .15s, opacity .15s;
-  }
-  .bouquet-action-btn:hover:not(:disabled) { transform: translateY(-1px); opacity: .88; }
-  .bouquet-action-btn:disabled { opacity: .28; cursor: not-allowed; }
-  .bouquet-action-btn.secondary {
-    background: transparent; color: var(--ink); border-color: var(--border);
-  }
-  .bouquet-action-btn.secondary:hover:not(:disabled) { background: var(--fill); border-color: var(--ink); }
   .text-btn {
     text-align: left; border: none; background: transparent;
     padding: 8px 4px;
@@ -380,6 +404,9 @@
     pointer-events: none;
     z-index: 1;
     border-radius: 0;
+  }
+  .peony-img.peony-video-pending {
+    opacity: 0;
   }
   .peony-img.peony-fallback {
     object-fit: contain;

@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-
-const BQ_IMAGES = Array.from({ length: 10 }, (_, i) => `/bouquet/bouquet-${i}.png`);
+import { BQ_IMAGES, bouquetImageIndex } from '@/lib/bouquet';
 
 export default function BreakBouquet({ bouquet }) {
-  const initStep = Math.min(bouquet.length, 9);
+  const initStep = bouquetImageIndex(bouquet.length);
   const showingRef = useRef('a');
   const [srcA, setSrcA] = useState(BQ_IMAGES[initStep]);
   const [srcB, setSrcB] = useState(BQ_IMAGES[initStep]);
@@ -18,7 +17,7 @@ export default function BreakBouquet({ bouquet }) {
       prevLen.current = bouquet.length;
       return;
     }
-    const newStep = Math.min(bouquet.length, 9);
+    const newStep = bouquetImageIndex(bouquet.length);
 
     const rays = raysRef.current;
     if (rays) {

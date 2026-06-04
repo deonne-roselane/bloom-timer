@@ -1,41 +1,10 @@
 'use client';
 
+import { useEffect } from 'react';
 import { IconChevron } from './Icons';
+import { BQ_IMAGES } from '@/lib/bouquet';
 import { KIND_LABEL } from '@/lib/bloom';
-
-const MiniBouquetFlower = ({ color = '#e8a4a4' }) => (
-  <svg className="bouquet-flower" viewBox="-20 -22 40 44">
-    {[0, 1, 2, 3, 4, 5].map((i) => {
-      const a = (i * 60 * Math.PI) / 180;
-      return (
-        <ellipse
-          key={i}
-          cx={Math.cos(a) * 6}
-          cy={Math.sin(a) * 6}
-          rx={5}
-          ry={7}
-          transform={`rotate(${i * 60} ${Math.cos(a) * 6} ${Math.sin(a) * 6})`}
-          fill={color}
-          stroke="#c0432a"
-          strokeWidth="1.2"
-        />
-      );
-    })}
-    <circle cx="0" cy="0" r="3.5" fill="#e6b85a" stroke="#2a2622" strokeWidth="1" />
-  </svg>
-);
-
-const Jar = () => (
-  <svg className="jar-svg" viewBox="0 0 110 70">
-    <path
-      d="M 18 18 Q 18 12 24 11 L 30 6 L 80 6 L 86 11 Q 92 12 92 18 L 92 60 Q 92 66 86 66 L 24 66 Q 18 66 18 60 Z"
-      fill="rgba(180,210,225,.30)"
-      stroke="#2a2622"
-      strokeWidth="1.6"
-    />
-    <line x1="22" y1="38" x2="88" y2="38" stroke="#6b8262" strokeWidth="1" strokeDasharray="3 3" opacity=".6" />
-  </svg>
-);
+import DrawerBouquet from './DrawerBouquet';
 
 export default function Drawer({
   open,
@@ -46,9 +15,15 @@ export default function Drawer({
   focusMin,
   breakMin,
   roundsCompleted,
-  onSaveBouquet,
-  onNewBouquet,
 }) {
+  useEffect(() => {
+    if (!open) return;
+    BQ_IMAGES.forEach((url) => {
+      const img = new Image();
+      img.src = url;
+    });
+  }, [open]);
+
   return (
     <aside
       className={`drawer ${open ? 'open' : ''}`}
@@ -58,7 +33,7 @@ export default function Drawer({
       aria-label={!open ? 'Open drawer' : undefined}
     >
       <div className="drawer-tab">
-        <span className="logo">Bloom</span>
+        <span className="logo">Bloom Timer</span>
         <button
           className="drawer-handle"
           onClick={(e) => {
@@ -114,67 +89,35 @@ export default function Drawer({
       </div>
 
       {open && (
-        <>
-          <div className="drawer-section summary-section">
-            <div className="drawer-section-title">Today so far</div>
-            <div className="summary-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-              <div className="summary-stat">
-                <div className="stat-num">
-                  {focusMin}
-                  <span className="stat-unit">m</span>
+        <div className="drawer-body">
+          <div className="drawer-panel">
+            <div className="drawer-panel-summary">
+              <div className="drawer-section-title">Today so far</div>
+              <div className="summary-stack">
+                <div className="summary-stat">
+                  <div className="stat-num">
+                    {focusMin}
+                    <span className="stat-unit">m</span>
+                  </div>
+                  <div className="stat-label">focused</div>
                 </div>
-                <div className="stat-label">focused</div>
-              </div>
-              <div className="summary-stat">
-                <div className="stat-num">
-                  {breakMin}
-                  <span className="stat-unit">m</span>
+                <div className="summary-stat">
+                  <div className="stat-num">
+                    {breakMin}
+                    <span className="stat-unit">m</span>
+                  </div>
+                  <div className="stat-label">on break</div>
                 </div>
-                <div className="stat-label">on break</div>
               </div>
+            </div>
+            <div className="drawer-panel-bouquet">
+              <div className="bouquet-count" aria-live="polite">
+                {bouquet.length} focus bloom{bouquet.length === 1 ? '' : 's'}
+              </div>
+              <DrawerBouquet flowerCount={bouquet.length} />
             </div>
           </div>
-          <div className="drawer-section bouquet-section">
-            <div className="drawer-section-title">Today&apos;s bouquet</div>
-            <div className={`bouquet-jar ${bouquet.length > 0 ? 'has-flowers' : ''}`}>
-              {bouquet.length > 0 ? (
-                <div className="bouquet-flowers">
-                  {bouquet.slice(0, 7).map((f, i) => {
-                    const angle = (i - (Math.min(bouquet.length, 7) - 1) / 2) * 9;
-                    const dy = Math.abs(i - (Math.min(bouquet.length, 7) - 1) / 2) * 3;
-                    return (
-                      <div key={i} style={{ transform: `rotate(${angle}deg) translateY(${dy}px)` }}>
-                        <MiniBouquetFlower color={f.color} />
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="bouquet-empty">empty — start a session</div>
-              )}
-              <Jar />
-            </div>
-            <div className="bouquet-count">
-              {bouquet.length} flower{bouquet.length === 1 ? '' : 's'} picked
-            </div>
-            <div className="drawer-actions">
-              <button className="bouquet-action-btn" onClick={onSaveBouquet} disabled={bouquet.length === 0}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                  <polyline points="17 21 17 13 7 13 7 21" fill="none" stroke="var(--ink-inverse)" strokeWidth="2" />
-                  <polyline points="7 3 7 8 15 8" fill="none" stroke="var(--ink-inverse)" strokeWidth="2" />
-                </svg>
-                Save bouquet
-              </button>
-              <button className="bouquet-action-btn secondary" onClick={onNewBouquet} disabled={bouquet.length === 0}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
-                New bouquet
-              </button>
-            </div>
-          </div>
-        </>
+        </div>
       )}
     </aside>
   );

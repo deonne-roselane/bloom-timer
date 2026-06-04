@@ -10,8 +10,9 @@ MOV="$ROOT/public/peony-bloom.mov"
 FRAMES="$ROOT/.peony-encode-frames"
 FFMPEG="${FFMPEG:-ffmpeg}"
 
-# Drop faint alpha fringe, then premultiply for WebKit HEVC compositing.
-PEONY_FILTER_COMPLEX="${PEONY_FILTER_COMPLEX:-[0:v]format=rgba,split=2[fg][a];[a]alphaextract,erosion=1:1,geq=lum='if(lt(lum(X,Y),32),0,p(X,Y))',format=gray[am];[fg][am]alphamerge,format=rgba,premultiply=inplace=1[v]}"
+# Trim soft alpha halo, then premultiply for WebKit HEVC compositing.
+# Tune via PEONY_FILTER_COMPLEX (raise 42→50 if fringe remains; lower erosion if stem thins).
+PEONY_FILTER_COMPLEX="${PEONY_FILTER_COMPLEX:-[0:v]format=rgba,split=2[fg][a];[a]alphaextract,erosion=2:2,boxblur=1:1,geq=lum='if(lt(lum(X,Y),42),0,p(X,Y))',format=gray[am];[fg][am]alphamerge,format=rgba,premultiply=inplace=1[v]}"
 
 if ! command -v "$FFMPEG" >/dev/null 2>&1; then
   echo "Install ffmpeg first (e.g. brew install ffmpeg)" >&2

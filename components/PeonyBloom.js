@@ -10,6 +10,7 @@ import { PEONY_POSTER, peonyVideoSources } from '@/lib/peonyMedia';
 export default function PeonyBloom({ displayRef, onReady, onLayout, onFallback }) {
   const videoRef = useRef(null);
   const [useFallback, setUseFallback] = useState(false);
+  const [videoVisible, setVideoVisible] = useState(false);
   const failTimerRef = useRef(null);
   const primedRef = useRef(false);
 
@@ -38,6 +39,7 @@ export default function PeonyBloom({ displayRef, onReady, onLayout, onFallback }
     if (!video) return undefined;
 
     primedRef.current = false;
+    setVideoVisible(false);
 
     const onError = () => failToImage();
     const onPrimed = () => {
@@ -45,6 +47,7 @@ export default function PeonyBloom({ displayRef, onReady, onLayout, onFallback }
       if (primedRef.current) return;
       primedRef.current = true;
       video.currentTime = 0.001;
+      setVideoVisible(true);
       markReady();
     };
 
@@ -83,11 +86,10 @@ export default function PeonyBloom({ displayRef, onReady, onLayout, onFallback }
         videoRef.current = node;
         attachDisplayRef(node);
       }}
-      className="peony-img"
+      className={`peony-img ${videoVisible ? 'peony-video-ready' : 'peony-video-pending'}`}
       muted
       playsInline
       preload="auto"
-      poster={PEONY_POSTER}
       onLoadedMetadata={() => onLayout?.()}
     >
       {peonyVideoSources().map((s) => (
