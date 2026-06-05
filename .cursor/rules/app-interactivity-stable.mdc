@@ -9,8 +9,8 @@ The timer shell (digits, start/skip, theme, sound, settings) must be **visible a
 
 ## Never do
 
-- Hydrate the full interactive `App` from SSR — use `BloomClient` (SSR `AppShell` → client-only `App` before paint)
-- Disable SSR with an **empty** placeholder (`dynamic(..., { ssr: false })` with no `AppShell`, old `ClientApp` boot shells)
+- Hydrate the full interactive `App` from SSR — use `BloomClient` (`AppShell` → `App` in `useLayoutEffect`)
+- Disable SSR with an **empty** placeholder (`dynamic(..., { ssr: false })`, old `ClientApp` boot shells)
 - Call `navigator`, `window`, or `primaryPeonyVideoSrc()` during **render** — browser-specific markup causes hydration failure on Safari
 - Show a PNG/bud image **while** the video is loading (error-only PNG fallback is OK)
 - Hide the video with `opacity: 0` until “ready”

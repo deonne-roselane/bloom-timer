@@ -1,7 +1,4 @@
-/**
- * Static first paint — SSR/hydration target only. Replaced by <App /> before paint
- * via BloomClient (same visuals, no event handlers).
- */
+/** Static first paint — hydrated, then replaced by App via BloomClient. */
 export default function AppShell() {
   return (
     <div id="app-root">
