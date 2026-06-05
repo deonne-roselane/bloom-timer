@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "encode-peony": "bash scripts/encode-peony-ios.sh"
+    "optimize-peony": "bash scripts/optimize-peony-webm.sh",
+    "encode-peony": "bash scripts/encode-peony-ios.sh",
+    "rebuild-peony": "bash scripts/optimize-peony-webm.sh && bash scripts/encode-peony-ios.sh"
   },
   "dependencies": {
     "next": "16.2.7",

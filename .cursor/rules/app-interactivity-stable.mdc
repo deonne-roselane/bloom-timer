@@ -1,0 +1,38 @@
+---
+description: Keep the timer interactive on first paint; avoid hydration and tap regressions
+alwaysApply: true
+---
+
+# App must load AND work
+
+The timer shell (digits, start/skip, theme, sound, settings) must be **visible and interactive on first paint**. Peony/video work must never break controls.
+
+## Never do
+
+- Hydrate the full interactive `App` from SSR — use `BloomClient` (SSR `AppShell` → client-only `App` before paint)
+- Disable SSR with an **empty** placeholder (`dynamic(..., { ssr: false })` with no `AppShell`, old `ClientApp` boot shells)
+- Call `navigator`, `window`, or `primaryPeonyVideoSrc()` during **render** — browser-specific markup causes hydration failure on Safari
+- Show a PNG/bud image **while** the video is loading (error-only PNG fallback is OK)
+- Hide the video with `opacity: 0` until “ready”
+- Observe the peony mount in `ResizeObserver` while `syncPeonyLayout` writes `--peony-height` to that same element
+- Add a hidden duplicate `<video>` on `document.body` for warming
+
+## Peony video
+
+- Always render `<video>` (no `src` in JSX); assign `video.src` in `useEffect` after mount (never `navigator` in render)
+- `pointer-events: none` on `.peony-mount` and all descendants
+- No `peony-video-pending` / opacity-0 gating on the video
+- Wrap `PeonyBloom` in `PeonyErrorBoundary` so peony crashes do not kill the timer
+
+## Before merging peony / mobile / Safari changes
+
+Smoke test on **Safari iOS** and **Chrome desktop**:
+
+1. Timer and buttons visible immediately (no empty shell)
+2. Start → timer counts down
+3. Theme toggles background
+4. Settings opens
+5. Skip advances session
+6. Flower video appears (may take a moment on cellular; app stays usable)
+
+---

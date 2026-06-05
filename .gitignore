@@ -24,6 +24,8 @@
 .DS_Store
 .tmp/
 .peony-encode-frames/
+public/peony-bloom.webm.bak
+public/peony-bloom-test*.webm
 *.pem
 
 # debug

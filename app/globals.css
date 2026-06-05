@@ -112,6 +112,7 @@
     display: flex; flex-direction: column;
     transition: width .35s cubic-bezier(.2,.7,.3,1), background .3s;
     z-index: 20;
+    pointer-events: auto;
     overflow: hidden;
   }
   .drawer.open {
@@ -389,29 +390,47 @@
     position: absolute;
     transition: opacity 0.8s ease;
   }
-  /* Stem flush to viewport bottom; blooms behind controls (z-index 1 vs 5) */
+  /* Peony slot: fixed size from JS layout vars; media fills the box */
+  .peony-mount {
+    position: fixed;
+    left: 50%;
+    bottom: var(--peony-bottom, 0);
+    width: min(var(--peony-max-width, 96vw), 96vw);
+    height: var(--peony-height, 72vh);
+    transform: translateX(-50%) scale(var(--peony-scale, 1.8));
+    transform-origin: 50% 100%;
+    pointer-events: none !important;
+    z-index: 1;
+  }
+  .peony-mount * {
+    pointer-events: none !important;
+  }
+  .peony-mount .peony-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+  .peony-mount .peony-fallback {
+    transform: scale(var(--peony-bloom-scale, 1));
+    transform-origin: center bottom;
+  }
+  /* Legacy alias if referenced elsewhere */
   .peony-img {
     position: fixed;
     left: 50%;
     bottom: var(--peony-bottom, 0);
-    height: var(--peony-height, 85vh);
+    height: var(--peony-height, 72vh);
     max-width: var(--peony-max-width, min(96vw, 960px));
-    width: auto;
-    transform: translateX(-50%) scale(var(--peony-scale, 2));
+    width: min(var(--peony-max-width, 96vw), 96vw);
+    transform: translateX(-50%) scale(var(--peony-scale, 1.8));
     transform-origin: 50% 100%;
     object-fit: contain;
     object-position: center bottom;
     pointer-events: none;
     z-index: 1;
-    border-radius: 0;
-  }
-  .peony-img.peony-video-pending {
-    opacity: 0;
-  }
-  .peony-img.peony-fallback {
-    object-fit: contain;
-    object-position: center bottom;
-    transform: translateX(-50%) scale(calc(var(--peony-scale, 1) * var(--peony-bloom-scale, 0.42)));
   }
 
 
@@ -578,10 +597,12 @@
   /* ── Bottom controls ───────────────────────────────────────────────── */
   .bottom-controls {
     position: relative;
-    z-index: 5;
-    isolation: isolate;
-    display: flex; align-items: center; gap: 24px;
-    margin-top: auto; padding-top: 2vh;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-top: auto;
+    padding-top: 2vh;
   }
   .pill-btn {
     display: inline-flex; align-items: center; gap: 12px;
@@ -631,10 +652,14 @@
 
   /* ── Bottom right ──────────────────────────────────────────────────── */
   .bottom-right {
-    position: fixed; right: 28px; bottom: 28px;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
+    position: fixed;
+    right: max(28px, env(safe-area-inset-right));
+    bottom: max(28px, env(safe-area-inset-bottom));
     z-index: 30;
-    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
   }
   .durations {
     display: grid; grid-template-columns: 28px 64px auto;
@@ -784,8 +809,14 @@
   .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
 
   .top-right-btns {
-    position: fixed; top: 20px; right: 20px;
-    z-index: 30; display: flex; flex-direction: column; gap: 8px; align-items: center;
+    position: fixed;
+    top: max(20px, env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
   }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -852,14 +883,18 @@
     }
 
     .bottom-controls {
-      z-index: 30 !important;
-      flex-shrink: 0;
       gap: 10px !important;
       padding-top: 1vh !important;
     }
     .pill-btn { height: 46px !important; padding: 0 16px !important; gap: 8px !important; font-size: 13px !important; }
     .pill-btn.primary, .pill-btn.running { min-width: 136px !important; }
     .pill-btn .kbd-hint { display: none !important; }
+
+    .peony-mount,
+    .peony-img {
+      width: min(var(--peony-max-width, 100vw), 100vw) !important;
+      max-width: 100vw !important;
+    }
 
     .modal { padding: 20px 18px !important; border-radius: 14px !important; }
   }

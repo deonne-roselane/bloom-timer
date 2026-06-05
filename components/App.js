@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Drawer from './Drawer';
 import BreakBouquet from './BreakBouquet';
 import SettingsModal from './SettingsModal';
@@ -25,7 +25,9 @@ import {
   sessionDuration,
 } from '@/lib/bloom';
 import { bloomProgress, VIDEO_DURATION } from '@/lib/peonyMedia';
+import { warmPeonyVideo } from '@/lib/warmPeonyVideo';
 import PeonyBloom from './PeonyBloom';
+import PeonyErrorBoundary from './PeonyErrorBoundary';
 
 function TimerDigits({ secs }) {
   secs = Math.max(0, Math.ceil(secs));
@@ -87,20 +89,20 @@ export default function App() {
 
   useEffect(() => {
     const saved = loadSettings();
-    const savedTheme = loadTheme();
     setSettings(saved);
     setSchedule(buildSchedule(saved.roundsBeforeLong));
-    setTheme(savedTheme);
+    setTheme(loadTheme());
     setRemaining(sessionDuration('focus', saved));
+    warmPeonyVideo();
   }, []);
   const peonyDisplayRef = useRef(null);
   const flowerAreaRef = useRef(null);
   const syncPeonyLayoutRef = useRef(() => {});
-  const peonyLayoutRef = useRef({ band: 220, scale: 2 });
+  const peonyLayoutRef = useRef({ band: 0, scale: 0, maxW: '' });
   /** Ray origin: fraction up from the peony element’s bottom edge (not the viewport). */
   const PEONY_BUD_UP_FROM_ELEMENT_BOTTOM = 0.46;
   const PEONY_LAYOUT_SCALE_DESKTOP = 1.45;
-  const PEONY_LAYOUT_SCALE_MOBILE = 1.3;
+  const PEONY_LAYOUT_SCALE_MOBILE = 2.15;
 
   const syncRaysBehindBud = () => {
     const el = peonyDisplayRef.current;
@@ -112,12 +114,22 @@ export default function App() {
     document.documentElement.style.setProperty('--rays-bottom', `${vpH - budY}px`);
   };
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (current.kind !== 'focus') return;
+
     const area = flowerAreaRef.current;
     if (!area) return;
 
+    let layoutRaf = 0;
     const syncPeonyLayout = () => {
+      if (layoutRaf) return;
+      layoutRaf = requestAnimationFrame(() => {
+        layoutRaf = 0;
+        runSyncPeonyLayout();
+      });
+    };
+
+    const runSyncPeonyLayout = () => {
       const viewportBottom = window.innerHeight;
       const stage = area.closest('.stage');
       const label = stage?.querySelector('.session-label');
@@ -126,7 +138,11 @@ export default function App() {
         ? label.getBoundingClientRect().bottom + 8
         : area.getBoundingClientRect().top;
       const isMobile = window.matchMedia('(max-width: 699px)').matches;
-      const band = Math.max(viewportBottom - ceiling, isMobile ? 160 : 220);
+      const controlsPad = isMobile ? 72 : 0;
+      const minBand = isMobile ? Math.round(viewportBottom * 0.62) : 220;
+      const band = Math.round(
+        Math.max(viewportBottom - ceiling - controlsPad, minBand)
+      );
       let scale = isMobile ? PEONY_LAYOUT_SCALE_MOBILE : PEONY_LAYOUT_SCALE_DESKTOP;
       const timerFloor = timer
         ? timer.getBoundingClientRect().bottom + 12
@@ -136,38 +152,47 @@ export default function App() {
       if (budReach > maxBudReach) {
         const maxScale =
           maxBudReach / (band * PEONY_BUD_UP_FROM_ELEMENT_BOTTOM);
-        scale = Math.max(isMobile ? 1.25 : 1.4, maxScale);
+        scale = Math.max(isMobile ? 1.75 : 1.4, maxScale);
       }
+      scale = Math.round(scale * 1000) / 1000;
 
-      peonyLayoutRef.current = { band, scale };
+      const maxW = `${Math.min(window.innerWidth * (isMobile ? 1 : 0.96), 960)}px`;
+      const prev = peonyLayoutRef.current;
+      if (prev.band === band && prev.scale === scale && prev.maxW === maxW) {
+        requestAnimationFrame(syncRaysBehindBud);
+        return;
+      }
+      peonyLayoutRef.current = { band, scale, maxW };
       document.documentElement.style.setProperty('--peony-height', `${band}px`);
       document.documentElement.style.setProperty('--peony-scale', String(scale));
-      document.documentElement.style.setProperty(
-        '--peony-max-width',
-        `${Math.min(window.innerWidth * 0.96, 960)}px`
-      );
+      document.documentElement.style.setProperty('--peony-max-width', maxW);
       document.documentElement.style.setProperty('--peony-bottom', '0px');
 
       requestAnimationFrame(syncRaysBehindBud);
     };
 
-    syncPeonyLayoutRef.current = syncPeonyLayout;
-    syncPeonyLayout();
+    syncPeonyLayoutRef.current = runSyncPeonyLayout;
+    runSyncPeonyLayout();
     const ro = new ResizeObserver(syncPeonyLayout);
     ro.observe(area);
-    const display = peonyDisplayRef.current;
-    if (display) ro.observe(display);
     window.addEventListener('resize', syncPeonyLayout);
     const vv = window.visualViewport;
     vv?.addEventListener('resize', syncPeonyLayout);
-    vv?.addEventListener('scroll', syncPeonyLayout);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', syncPeonyLayout);
       vv?.removeEventListener('resize', syncPeonyLayout);
-      vv?.removeEventListener('scroll', syncPeonyLayout);
     };
   }, [current.kind, drawerOpen, settingsOpen]);
+
+  const handlePeonyLayout = useCallback(() => {
+    syncPeonyLayoutRef.current();
+  }, []);
+
+  const handlePeonyReady = useCallback(() => {
+    syncPeonyLayoutRef.current();
+    requestAnimationFrame(syncRaysBehindBud);
+  }, []);
 
   useLayoutEffect(() => {
     if (current.kind === 'focus' && running) {
@@ -179,22 +204,27 @@ export default function App() {
     if (current.kind !== 'focus') return;
     const progress = bloomProgress(remaining, totalSec);
     if (peonyUsesFallback) {
+      const isMobile = window.matchMedia('(max-width: 699px)').matches;
+      const bloomScale = isMobile
+        ? 0.88 + progress * 0.12
+        : 0.42 + progress * 0.58;
       document.documentElement.style.setProperty(
         '--peony-bloom-scale',
-        String(0.42 + progress * 0.58)
+        String(bloomScale)
       );
       requestAnimationFrame(syncRaysBehindBud);
       return;
     }
     const el = peonyDisplayRef.current;
-    if (!el || el.tagName !== 'VIDEO') return;
+    const video = el?.querySelector?.('video') ?? (el?.tagName === 'VIDEO' ? el : null);
+    if (!video) return;
     if (!running && remaining >= totalSec) {
-      el.currentTime = 0;
+      video.currentTime = 0;
       return;
     }
     const target = Math.min(progress * VIDEO_DURATION, VIDEO_DURATION);
-    if (Math.abs(el.currentTime - target) > 0.04) {
-      el.currentTime = target;
+    if (Math.abs(video.currentTime - target) > 0.04) {
+      video.currentTime = target;
     }
     requestAnimationFrame(syncRaysBehindBud);
   }, [remaining, running, current.kind, totalSec, peonyUsesFallback]);
@@ -335,24 +365,29 @@ export default function App() {
         )}
 
         {current.kind === 'focus' && (
-          <PeonyBloom
-            displayRef={peonyDisplayRef}
-            onFallback={setPeonyUsesFallback}
-            onReady={() => {
-              syncPeonyLayoutRef.current();
-              requestAnimationFrame(syncRaysBehindBud);
-            }}
-            onLayout={() => syncPeonyLayoutRef.current()}
-          />
+          <PeonyErrorBoundary onFallback={setPeonyUsesFallback}>
+            <PeonyBloom
+              key="focus-peony"
+              displayRef={peonyDisplayRef}
+              onFallback={setPeonyUsesFallback}
+              onReady={handlePeonyReady}
+              onLayout={handlePeonyLayout}
+            />
+          </PeonyErrorBoundary>
         )}
 
         <div className="bottom-controls">
-          <button className={`pill-btn ${running ? 'running' : 'primary paused'}`} onClick={() => setRunning((r) => !r)}>
+          <button
+            type="button"
+            className={`pill-btn ${running ? 'running' : 'primary paused'}`}
+            onClick={() => setRunning((r) => !r)}
+          >
             {running ? <IconPause /> : <IconPlay />}
             <span>{running ? 'pause' : 'start'}</span>
             <span className="kbd-hint">space</span>
           </button>
           <button
+            type="button"
             className="pill-btn"
             onClick={() => {
               setRunning(false);
@@ -368,6 +403,7 @@ export default function App() {
 
       <div className="top-right-btns">
         <button
+          type="button"
           className="icon-btn"
           onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
           aria-label="Toggle theme"
@@ -376,7 +412,7 @@ export default function App() {
           <span className="btn-state">{theme === 'light' ? <IconSun /> : <IconMoon />}</span>
           <span className="btn-hover">{theme === 'light' ? <IconMoon /> : <IconSun />}</span>
         </button>
-        <button className="icon-btn" onClick={() => setMuted((m) => !m)} aria-label="Toggle sound" title={muted ? 'Unmute' : 'Mute'}>
+        <button type="button" className="icon-btn" onClick={() => setMuted((m) => !m)} aria-label="Toggle sound" title={muted ? 'Unmute' : 'Mute'}>
           <span className="btn-state">{muted ? <IconSpeakerOff /> : <IconSpeaker />}</span>
           <span className="btn-hover">{muted ? <IconSpeaker /> : <IconSpeakerOff />}</span>
         </button>
@@ -389,21 +425,21 @@ export default function App() {
               <span className="swatch" />
             </span>
             <span className="lbl">focus</span>
-            <span className="dur">{settings.focus}m</span>
+            <span className="dur">{`${settings.focus}m`}</span>
             <span className="swatch-wrap">
               <span className="swatch short" />
             </span>
             <span className="lbl">short</span>
-            <span className="dur">{settings.shortBreak}m</span>
+            <span className="dur">{`${settings.shortBreak}m`}</span>
             <span className="swatch-wrap">
               <span className="swatch long" />
             </span>
             <span className="lbl">long</span>
-            <span className="dur">{settings.longBreak}m</span>
+            <span className="dur">{`${settings.longBreak}m`}</span>
           </div>
-          <div className="durations-foot">long break after {settings.roundsBeforeLong} rounds</div>
+          <div className="durations-foot">{`long break after ${settings.roundsBeforeLong} rounds`}</div>
         </div>
-        <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Settings">
+        <button type="button" className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Settings">
           <IconSettings />
         </button>
       </div>

@@ -1,7 +1,5 @@
-'use client';
-
-import App from '@/components/App';
+import BloomClient from '@/components/BloomClient';
 
 export default function Home() {
-  return <App />;
+  return <BloomClient />;
 }
