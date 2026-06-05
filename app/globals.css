@@ -840,8 +840,8 @@
     .pill-btn.primary, .pill-btn.running { min-width: 148px !important; }
   }
 
-  /* ── Mobile <700px (AppMobile) ── */
-  @media (max-width: 699px) {
+  /* ── Mobile / touch (AppMobile) — keep in sync with lib/layoutMode.js ── */
+  @media (max-width: 699px), (max-width: 960px) and (pointer: coarse) {
     body { min-width: 0 !important; }
 
     .modal { padding: 20px 18px !important; border-radius: 14px !important; }
@@ -860,7 +860,7 @@
     #mobile-app-root .stage {
       position: absolute;
       inset: 0;
-      padding-top: max(1vh, env(safe-area-inset-top)) !important;
+      padding-top: calc(max(1vh, env(safe-area-inset-top)) + 20px) !important;
       padding-bottom: calc(64px + 24px + 46px + env(safe-area-inset-bottom) + 16px) !important;
       padding-left: 0 !important;
     }

@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   formatTime,
   KIND_LABEL,
+  sessionRoundCounter,
   loadSettings,
   loadTheme,
   saveSettings,
@@ -299,6 +300,7 @@ export default function AppMobile() {
     !running ? 'paused' : '',
     drawerOpen ? 'mbd-open' : '',
   ].join(' ');
+  const roundCounter = sessionRoundCounter(schedule, currentIndex, settings.roundsBeforeLong);
 
   return (
     <div id="mobile-app-root" className={drawerOpen ? 'mbd-drawer-open' : ''}>
@@ -308,7 +310,10 @@ export default function AppMobile() {
         </div>
         <div className={`session-label ${current.kind} ${current.kind !== 'focus' ? 'break' : ''} ${!running ? 'paused' : ''}`}>
           <span className="indicator" />
-          <span>{KIND_LABEL[current.kind]}</span>
+          <span>
+            {KIND_LABEL[current.kind]}
+            {roundCounter ? ` (${roundCounter.current} of ${roundCounter.total})` : ''}
+          </span>
           {!running && <span style={{ marginLeft: 8, opacity: 0.6 }}>· paused</span>}
         </div>
 

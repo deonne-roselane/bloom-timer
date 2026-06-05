@@ -4,20 +4,26 @@ import { useLayoutEffect, useState } from 'react';
 import App from './App';
 import AppMobile from './mobile/AppMobile';
 import AppShell from './AppShell';
-
-const MOBILE_MQ = '(max-width: 699px)';
+import { bindMobileLayoutQuery, matchesMobileLayout } from '@/lib/layoutMode';
 
 export default function BloomClient() {
   const [ready, setReady] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
   useLayoutEffect(() => {
-    const mq = window.matchMedia(MOBILE_MQ);
-    const update = () => setIsMobile(mq.matches);
-    update();
+    const update = () => setIsMobile(matchesMobileLayout());
+    const unbind = bindMobileLayoutQuery(update);
     setReady(true);
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
+
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', update);
+    window.addEventListener('resize', update);
+
+    return () => {
+      unbind();
+      vv?.removeEventListener('resize', update);
+      window.removeEventListener('resize', update);
+    };
   }, []);
 
   if (!ready) return <AppShell />;

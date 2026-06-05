@@ -19,6 +19,7 @@ import {
   DEFAULT_SETTINGS,
   formatTime,
   KIND_LABEL,
+  sessionRoundCounter,
   loadSettings,
   loadTheme,
   saveSettings,
@@ -304,6 +305,7 @@ export default function App() {
   }, [settingsOpen, schedule.length]);
 
   const stageClass = ['stage', current.kind !== 'focus' ? 'break' : '', !running ? 'paused' : ''].join(' ');
+  const roundCounter = sessionRoundCounter(schedule, currentIndex, settings.roundsBeforeLong);
 
   return (
     <div id="app-root">
@@ -324,7 +326,10 @@ export default function App() {
         </div>
         <div className={`session-label ${current.kind} ${current.kind !== 'focus' ? 'break' : ''} ${!running ? 'paused' : ''}`}>
           <span className="indicator" />
-          <span>{KIND_LABEL[current.kind]}</span>
+          <span>
+            {KIND_LABEL[current.kind]}
+            {roundCounter ? ` (${roundCounter.current} of ${roundCounter.total})` : ''}
+          </span>
           {!running && <span style={{ marginLeft: 8, opacity: 0.6 }}>· paused</span>}
         </div>
 
