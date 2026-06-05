@@ -21,12 +21,12 @@ import {
   KIND_LABEL,
   sessionRoundCounter,
   loadSettings,
-  loadTheme,
   saveSettings,
   sessionDuration,
 } from '@/lib/bloom';
 import { bloomProgress, VIDEO_DURATION } from '@/lib/peonyMedia';
 import { warmPeonyVideo } from '@/lib/warmPeonyVideo';
+import { useBloomTheme } from '@/lib/useBloomTheme';
 import PeonyBloom from './PeonyBloom';
 import PeonyErrorBoundary from './PeonyErrorBoundary';
 
@@ -58,7 +58,7 @@ function getSounds() {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState('light');
+  const { theme, toggleTheme } = useBloomTheme();
   const [muted, setMuted] = useState(false);
 
   function playSound(key) {
@@ -92,7 +92,6 @@ export default function App() {
     const saved = loadSettings();
     setSettings(saved);
     setSchedule(buildSchedule(saved.roundsBeforeLong));
-    setTheme(loadTheme());
     setRemaining(sessionDuration('focus', saved));
     warmPeonyVideo();
   }, []);
@@ -231,11 +230,6 @@ export default function App() {
     }
     requestAnimationFrame(syncRaysBehindBud);
   }, [remaining, running, current.kind, totalSec, peonyUsesFallback]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('bloom.theme', theme);
-  }, [theme]);
 
   useEffect(() => {
     setRemaining(sessionDuration(current.kind, settings));
@@ -412,7 +406,7 @@ export default function App() {
         <button
           type="button"
           className="icon-btn"
-          onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          onClick={toggleTheme}
           aria-label="Toggle theme"
           title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
         >

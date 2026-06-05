@@ -11,10 +11,13 @@ export const viewport = {
   viewportFit: 'cover',
 };
 
+const themeInitScript = `(function(){try{var p=localStorage.getItem('bloom.theme'),t;if(p==='light'||p==='dark')t=p;else t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}})();`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

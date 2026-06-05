@@ -12,13 +12,13 @@ import {
   KIND_LABEL,
   sessionRoundCounter,
   loadSettings,
-  loadTheme,
   saveSettings,
   sessionDuration,
 } from '@/lib/bloom';
 import { BQ_IMAGES } from '@/lib/bouquet';
 import { bloomProgress, VIDEO_DURATION } from '@/lib/peonyMedia';
 import { warmPeonyVideo } from '@/lib/warmPeonyVideo';
+import { useBloomTheme } from '@/lib/useBloomTheme';
 import PeonyBloom from '../PeonyBloom';
 import PeonyErrorBoundary from '../PeonyErrorBoundary';
 
@@ -51,7 +51,7 @@ function getSounds() {
 
 /** Mobile layout — bottom drawer (<700px); desktop uses App.js */
 export default function AppMobile() {
-  const [theme, setTheme] = useState('light');
+  const { theme, toggleTheme } = useBloomTheme();
   const [muted, setMuted] = useState(false);
 
   function playSound(key) {
@@ -85,7 +85,6 @@ export default function AppMobile() {
     const saved = loadSettings();
     setSettings(saved);
     setSchedule(buildSchedule(saved.roundsBeforeLong));
-    setTheme(loadTheme());
     setRemaining(sessionDuration('focus', saved));
     warmPeonyVideo();
     BQ_IMAGES.forEach((url) => {
@@ -221,11 +220,6 @@ export default function AppMobile() {
     }
     requestAnimationFrame(syncRaysBehindBud);
   }, [remaining, running, current.kind, totalSec, peonyUsesFallback]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('bloom.theme', theme);
-  }, [theme]);
 
   useEffect(() => {
     setRemaining(sessionDuration(current.kind, settings));
@@ -403,7 +397,7 @@ export default function AppMobile() {
         settings={settings}
         theme={theme}
         muted={muted}
-        onThemeToggle={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        onThemeToggle={toggleTheme}
         onMuteToggle={() => setMuted((m) => !m)}
         onSettingsOpen={() => setSettingsOpen(true)}
       />
