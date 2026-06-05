@@ -282,10 +282,61 @@
 
 .mbd-footer {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 20px;
   padding: 8px 16px 16px;
   flex-shrink: 0;
+}
+
+.mbd-footer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+  max-width: 100%;
+}
+
+.mbd-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.mbd-leg-after {
+  color: var(--ink-faint);
+}
+
+.mbd-leg-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.mbd-leg-swatch--focus {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.mbd-leg-swatch--short {
+  width: 8px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--sage);
+}
+
+.mbd-leg-swatch--long {
+  width: 12px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--sage);
 }
 
 .mbd-actions {

@@ -395,6 +395,7 @@ export default function AppMobile() {
         bouquet={bouquet}
         focusMin={Math.floor(focusElapsedSec / 60)}
         breakMin={Math.floor(breakElapsedSec / 60)}
+        settings={settings}
         theme={theme}
         muted={muted}
         onThemeToggle={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}

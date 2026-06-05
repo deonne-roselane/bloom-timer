@@ -23,6 +23,7 @@ export default function MobileBottomDrawer({
   bouquet,
   focusMin,
   breakMin,
+  settings,
   theme,
   muted,
   onThemeToggle,
@@ -87,6 +88,21 @@ export default function MobileBottomDrawer({
         </div>
 
         <div className="mbd-footer">
+          <div className="mbd-footer-legend" aria-label="Session durations">
+            <span className="mbd-leg-item">
+              <span className="mbd-leg-swatch mbd-leg-swatch--focus" />
+              {`focus ${settings.focus}m`}
+            </span>
+            <span className="mbd-leg-item">
+              <span className="mbd-leg-swatch mbd-leg-swatch--short" />
+              {`short break ${settings.shortBreak}m`}
+            </span>
+            <span className="mbd-leg-item">
+              <span className="mbd-leg-swatch mbd-leg-swatch--long" />
+              {`long break ${settings.longBreak}m`}
+              <span className="mbd-leg-after">{` (after ${settings.roundsBeforeLong}×)`}</span>
+            </span>
+          </div>
           <div className="mbd-actions">
             <button
               type="button"
