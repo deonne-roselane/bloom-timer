@@ -48,7 +48,7 @@ function getSounds() {
   return _SND;
 }
 
-/** Mobile layout experiment — bottom drawer; see /mobile */
+/** Mobile layout — bottom drawer (<700px); desktop uses App.js */
 export default function AppMobile() {
   const [theme, setTheme] = useState('light');
   const [muted, setMuted] = useState(false);
