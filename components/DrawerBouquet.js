@@ -21,10 +21,18 @@ export default function DrawerBouquet({ flowerCount }) {
 
   useEffect(() => {
     let cancelled = false;
-    setReady(false);
-    loadImage(BQ_IMAGES[step]).then((url) => {
-      if (cancelled) return;
+    const url = BQ_IMAGES[step];
+    const probe = new Image();
+    probe.src = url;
+    if (probe.complete) {
       setSrc(url);
+      setReady(true);
+      return;
+    }
+    setReady(false);
+    loadImage(url).then((loaded) => {
+      if (cancelled) return;
+      setSrc(loaded);
       setReady(true);
     });
     return () => {

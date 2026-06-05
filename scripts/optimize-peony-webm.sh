@@ -5,8 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WEBM="$ROOT/public/peony-bloom.webm"
 BACKUP="$ROOT/public/peony-bloom.webm.bak"
 FFMPEG="${FFMPEG:-ffmpeg}"
-WIDTH="${PEONY_WIDTH:-348}"
-BITRATE="${PEONY_VP9_BITRATE:-280k}"
+WIDTH="${PEONY_WIDTH:-580}"
+BITRATE="${PEONY_VP9_BITRATE:-420k}"
 
 if ! command -v "$FFMPEG" >/dev/null 2>&1; then
   echo "Install ffmpeg first (e.g. brew install ffmpeg)" >&2

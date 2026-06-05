@@ -102,7 +102,7 @@ export default function App() {
   /** Ray origin: fraction up from the peony element’s bottom edge (not the viewport). */
   const PEONY_BUD_UP_FROM_ELEMENT_BOTTOM = 0.46;
   const PEONY_LAYOUT_SCALE_DESKTOP = 1.45;
-  const PEONY_LAYOUT_SCALE_MOBILE = 2.15;
+  const PEONY_LAYOUT_SCALE_MOBILE = 1.75;
 
   const syncRaysBehindBud = () => {
     const el = peonyDisplayRef.current;
@@ -134,25 +134,27 @@ export default function App() {
       const stage = area.closest('.stage');
       const label = stage?.querySelector('.session-label');
       const timer = stage?.querySelector('.timer-display');
-      const ceiling = label
-        ? label.getBoundingClientRect().bottom + 8
-        : area.getBoundingClientRect().top;
       const isMobile = window.matchMedia('(max-width: 699px)').matches;
+      const ceiling = label
+        ? label.getBoundingClientRect().bottom + (isMobile ? 36 : 8)
+        : area.getBoundingClientRect().top;
       const controlsPad = isMobile ? 72 : 0;
-      const minBand = isMobile ? Math.round(viewportBottom * 0.62) : 220;
+      const minBand = isMobile ? Math.round(viewportBottom * 0.52) : 220;
       const band = Math.round(
         Math.max(viewportBottom - ceiling - controlsPad, minBand)
       );
       let scale = isMobile ? PEONY_LAYOUT_SCALE_MOBILE : PEONY_LAYOUT_SCALE_DESKTOP;
-      const timerFloor = timer
-        ? timer.getBoundingClientRect().bottom + 12
-        : ceiling;
+      const headerFloor = isMobile
+        ? (label?.getBoundingClientRect().bottom ?? ceiling) + 40
+        : timer
+          ? timer.getBoundingClientRect().bottom + 12
+          : ceiling;
       const budReach = band * PEONY_BUD_UP_FROM_ELEMENT_BOTTOM * scale;
-      const maxBudReach = viewportBottom - timerFloor;
+      const maxBudReach = viewportBottom - headerFloor;
       if (budReach > maxBudReach) {
         const maxScale =
           maxBudReach / (band * PEONY_BUD_UP_FROM_ELEMENT_BOTTOM);
-        scale = Math.max(isMobile ? 1.75 : 1.4, maxScale);
+        scale = Math.max(isMobile ? 1.2 : 1.4, maxScale);
       }
       scale = Math.round(scale * 1000) / 1000;
 

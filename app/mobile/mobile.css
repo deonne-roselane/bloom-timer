@@ -1,0 +1,347 @@
+/* /mobile experiment — scoped; does not affect main app */
+
+#mobile-app-root {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0 !important;
+  --peony-height: 72vh;
+  --peony-scale: 2.05;
+  --peony-max-width: 100vw;
+}
+
+#mobile-app-root .stage {
+  position: absolute;
+  inset: 0;
+  padding-top: max(1vh, env(safe-area-inset-top)) !important;
+  padding-bottom: calc(64px + 24px + 46px + env(safe-area-inset-bottom) + 16px) !important;
+  padding-left: 0 !important;
+}
+
+#mobile-app-root .timer-display {
+  font-size: clamp(72px, 22dvh, 132px) !important;
+  min-height: 20dvh;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+#mobile-app-root .session-label {
+  flex-shrink: 0;
+  margin-top: 4px !important;
+}
+
+/* Flower / bouquet visuals — pinned to screen bottom, under controls */
+#mobile-app-root .flower-area,
+#mobile-app-root .stage.break .flower-area {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: env(safe-area-inset-bottom) !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(92vw, 440px) !important;
+  height: min(62dvh, 480px) !important;
+  min-height: 280px !important;
+  max-height: 62dvh !important;
+  max-width: 440px !important;
+  margin: 0 !important;
+  flex: none !important;
+  align-self: auto !important;
+  z-index: 5 !important;
+  pointer-events: none !important;
+}
+
+#mobile-app-root .peony-mount,
+#mobile-app-root .peony-img {
+  bottom: env(safe-area-inset-bottom) !important;
+  z-index: 5 !important;
+  width: min(var(--peony-max-width, 100vw), 100vw) !important;
+  max-width: 100vw !important;
+}
+
+.mbd-bottom-bar {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(64px + env(safe-area-inset-bottom) + 24px);
+  z-index: 25;
+}
+
+#mobile-app-root .bottom-controls {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  gap: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100%;
+  align-items: center;
+}
+
+#mobile-app-root .pill-btn--start {
+  flex: 1 1 auto;
+  height: 46px !important;
+  padding: 0 20px !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  min-width: 0 !important;
+  justify-content: center;
+}
+
+#mobile-app-root .pill-btn--start.primary,
+#mobile-app-root .pill-btn--start.running {
+  min-width: 0 !important;
+}
+
+#mobile-app-root .pill-btn--skip {
+  flex: 0 0 46px;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  justify-content: center;
+  gap: 0 !important;
+}
+
+#mobile-app-root .pill-btn .kbd-hint {
+  display: none !important;
+}
+
+/* ── Bottom drawer (height slide) ──────────────────────────────────── */
+
+.mbd-drawer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  z-index: 40;
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(64px + env(safe-area-inset-bottom));
+  transition: height 0.38s cubic-bezier(0.2, 0.7, 0.3, 1), background 0.3s;
+}
+
+.mbd-drawer:not(.open) {
+  cursor: pointer;
+}
+
+.mbd-drawer:not(.open):active {
+  background: var(--surface-hover);
+}
+
+.mbd-drawer.open {
+  height: calc(100dvh - 48px);
+  background: var(--surface-open);
+  cursor: default;
+}
+
+.mbd-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 0;
+  min-height: 0;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mbd-drawer.open .mbd-panel {
+  flex: 1 1 auto;
+  max-height: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mbd-collapsed {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 64px;
+  padding: 0 12px 0 16px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.mbd-drawer.open .mbd-collapsed {
+  display: none;
+}
+
+.mbd-today-mini {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.mbd-today-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+
+.mbd-handle {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.mbd-handle svg {
+  transition: transform 0.25s;
+}
+
+.mbd-handle--collapsed svg {
+  transform: rotate(-90deg) !important;
+}
+
+.mbd-handle--open svg {
+  transform: rotate(90deg) !important;
+}
+
+.mbd-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 8px 16px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mbd-panel-head:active {
+  background: var(--surface-hover);
+}
+
+.mbd-logo {
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.mbd-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+  min-height: 0;
+}
+
+.mbd-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+.mbd-section .drawer-section-title {
+  margin-bottom: 16px;
+}
+
+.mbd-section .bouquet-count {
+  margin-bottom: 14px;
+}
+
+.mbd-summary-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 48px;
+  width: 100%;
+}
+
+.mbd-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px 16px;
+  flex-shrink: 0;
+}
+
+.mbd-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.mbd-actions .icon-btn {
+  width: 48px !important;
+  height: 48px !important;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.mbd-actions .btn-hover {
+  display: none;
+}
+
+/* Override global .icon-btn:hover { opacity: 0 } on .btn-state — breaks mobile taps */
+.mbd-actions .icon-btn .btn-state {
+  opacity: 1 !important;
+  position: static !important;
+}
+
+.mbd-actions .icon-btn svg {
+  display: block;
+  color: currentColor;
+}
+
+.mbd-actions .icon-btn:hover,
+.mbd-actions .icon-btn:focus {
+  background: var(--surface) !important;
+  color: var(--ink-soft) !important;
+  border-color: var(--border) !important;
+  transform: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.mbd-actions .icon-btn:hover .btn-state,
+.mbd-actions .icon-btn:focus .btn-state,
+.mbd-actions .icon-btn:active .btn-state {
+  opacity: 1 !important;
+}
+
+.mbd-actions .icon-btn:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+}
+
+.mbd-actions .icon-btn:active {
+  transform: scale(0.94) !important;
+  background: var(--surface-hover) !important;
+  color: var(--ink-soft) !important;
+  transition-duration: 0.05s;
+}
