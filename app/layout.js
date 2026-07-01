@@ -1,8 +1,30 @@
 import './globals.css';
 
+function siteUrl() {
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL);
+  }
+  if (process.env.VERCEL_URL) {
+    return new URL(`https://${process.env.VERCEL_URL}`);
+  }
+  return new URL('http://localhost:3000');
+}
+
 export const metadata = {
+  metadataBase: siteUrl(),
   title: 'Bloom Timer',
-  description: 'A Pomodoro timer that blooms',
+  description:
+    'A focus timer that blooms a flower with every session. Stick with it, and a bouquet just for you will come together bloom by bloom.',
+  icons: {
+    icon: '/bouquet/bt_favicon.png',
+  },
+  openGraph: {
+    images: ['/bouquet/bt_share.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: ['/bouquet/bt_share.png'],
+  },
 };
 
 export const viewport = {

@@ -103,15 +103,18 @@ export default function App() {
   const PEONY_BUD_UP_FROM_ELEMENT_BOTTOM = 0.46;
   const PEONY_LAYOUT_SCALE_DESKTOP = 1.45;
   const PEONY_LAYOUT_SCALE_MOBILE = 1.75;
+  /** Keep in sync with min-height on body / #app-root in globals.css */
+  const DESKTOP_APP_MIN_HEIGHT = 600;
 
   const syncRaysBehindBud = () => {
     const el = peonyDisplayRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
     if (r.height < 8) return;
-    const vpH = window.innerHeight;
     const budY = r.bottom - r.height * PEONY_BUD_UP_FROM_ELEMENT_BOTTOM;
-    document.documentElement.style.setProperty('--rays-bottom', `${vpH - budY}px`);
+    const stage = el.closest('.stage');
+    const containerBottom = stage?.getBoundingClientRect().bottom ?? window.innerHeight;
+    document.documentElement.style.setProperty('--rays-bottom', `${containerBottom - budY}px`);
   };
 
   useEffect(() => {
@@ -130,27 +133,38 @@ export default function App() {
     };
 
     const runSyncPeonyLayout = () => {
-      const viewportBottom = window.innerHeight;
+      const isMobile = window.matchMedia('(max-width: 699px)').matches;
+      const layoutHeight = isMobile
+        ? window.innerHeight
+        : Math.max(window.innerHeight, DESKTOP_APP_MIN_HEIGHT);
       const stage = area.closest('.stage');
+      const stageRect = stage?.getBoundingClientRect();
       const label = stage?.querySelector('.session-label');
       const timer = stage?.querySelector('.timer-display');
-      const isMobile = window.matchMedia('(max-width: 699px)').matches;
-      const ceiling = label
-        ? label.getBoundingClientRect().bottom + (isMobile ? 36 : 8)
-        : area.getBoundingClientRect().top;
+      let ceiling;
+      let headerFloor;
       const controlsPad = isMobile ? 72 : 0;
-      const minBand = isMobile ? Math.round(viewportBottom * 0.52) : 220;
+      if (isMobile) {
+        ceiling = label
+          ? label.getBoundingClientRect().bottom + 36
+          : area.getBoundingClientRect().top;
+        headerFloor = (label?.getBoundingClientRect().bottom ?? ceiling) + 40;
+      } else {
+        const stageTop = stageRect?.top ?? 0;
+        ceiling = label
+          ? label.getBoundingClientRect().bottom - stageTop + 8
+          : area.getBoundingClientRect().top - stageTop;
+        headerFloor = timer
+          ? timer.getBoundingClientRect().bottom - stageTop + 12
+          : ceiling;
+      }
+      const minBand = isMobile ? Math.round(layoutHeight * 0.52) : 220;
       const band = Math.round(
-        Math.max(viewportBottom - ceiling - controlsPad, minBand)
+        Math.max(layoutHeight - ceiling - controlsPad, minBand)
       );
       let scale = isMobile ? PEONY_LAYOUT_SCALE_MOBILE : PEONY_LAYOUT_SCALE_DESKTOP;
-      const headerFloor = isMobile
-        ? (label?.getBoundingClientRect().bottom ?? ceiling) + 40
-        : timer
-          ? timer.getBoundingClientRect().bottom + 12
-          : ceiling;
       const budReach = band * PEONY_BUD_UP_FROM_ELEMENT_BOTTOM * scale;
-      const maxBudReach = viewportBottom - headerFloor;
+      const maxBudReach = layoutHeight - headerFloor;
       if (budReach > maxBudReach) {
         const maxScale =
           maxBudReach / (band * PEONY_BUD_UP_FROM_ELEMENT_BOTTOM);
