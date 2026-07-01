@@ -14,16 +14,29 @@ export const metadata = {
   metadataBase: siteUrl(),
   title: 'Bloom Timer',
   description:
-    'A focus timer that blooms a flower with every session. Stick with it, and a bouquet just for you will come together bloom by bloom.',
+    'Every focus session blooms a flower. Stick with it, and a beautiful bouquet comes together bloom by bloom.',
   icons: {
     icon: '/bouquet/bt_favicon.png',
   },
   openGraph: {
-    images: ['/bouquet/bt_share.png'],
+    title: 'Bloom Timer',
+    description:
+      'Every focus session blooms a flower. Stick with it, and a beautiful bouquet comes together bloom by bloom.',
+    images: [
+      {
+        url: '/bouquet/bt_share.png?v=2',
+        width: 1200,
+        height: 630,
+        alt: 'Bloom Timer — a focus timer that blooms a flower with every session',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    images: ['/bouquet/bt_share.png'],
+    title: 'Bloom Timer',
+    description:
+      'Every focus session blooms a flower. Stick with it, and a beautiful bouquet comes together bloom by bloom.',
+    images: ['/bouquet/bt_share.png?v=2'],
   },
 };
 
